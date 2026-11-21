@@ -27,7 +27,11 @@
     </div>
 
     <p style="text-align: center;">
-        <a class="btn btn-primary btn-lg" href="{{ route('student.exams.review', $exam) }}">Review my answers</a>
+        @if (\App\Services\ExamAttempts::reviewOpen($version, $exam))
+            <a class="btn btn-primary btn-lg" href="{{ route('student.exams.review', $exam) }}">Review my answers</a>
+        @else
+            <span class="muted" style="display: block; margin-bottom: 10px;">You can review the correct answers after the examination closes on {{ \App\Support\DateFmt::stamp($version->ends_at) }}.</span>
+        @endif
         <a class="btn btn-lg" href="{{ route('student.exams') }}">Back to examinations</a>
     </p>
 @endsection

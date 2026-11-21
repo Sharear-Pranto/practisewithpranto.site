@@ -26,6 +26,7 @@
             <div><div class="stat-value" style="font-size: 20px;">{{ $version->negative_marking ? '-' . (float) $version->negative_value . ' per wrong answer' : 'None' }}</div><div class="muted small">Negative marking</div></div>
         </div>
         <p class="muted small" style="margin: 12px 0 0;">Opens {{ \App\Support\DateFmt::stamp($version->starts_at) }} &middot; Deadline {{ \App\Support\DateFmt::stamp($version->ends_at) }}</p>
+        @if ($version->review_after_close)<p class="muted small" style="margin: 6px 0 0;">The correct answers can be reviewed after the examination closes.</p>@endif
         @if ($version->instructions)
             <div class="explain qctx"><strong>Instructions:</strong> {{ $version->instructions }}</div>
         @endif

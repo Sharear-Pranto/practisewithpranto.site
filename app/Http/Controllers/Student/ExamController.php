@@ -463,6 +463,12 @@ class ExamController extends Controller
             return redirect()->route('student.exams.take', $exam);
         }
 
+        $reviewVersion = ExamVersion::findOrFail($attempt->exam_version_id);
+
+        if (!ExamAttempts::reviewOpen($reviewVersion, $exam)) {
+            return redirect()->route('student.exams.submitted', $exam);
+        }
+
         return view('student.exams.review', [
             'exam'    => $exam,
             'attempt' => $attempt,

@@ -47,7 +47,7 @@
             @else
                 The schedule is not set yet.
             @endif
-            Shuffle questions: {{ $exam->shuffle_questions ? 'yes' : 'no' }}, shuffle options: {{ $exam->shuffle_options ? 'yes' : 'no' }}, one device only: {{ $exam->single_session ? 'yes' : 'no' }}, record suspicious activity: {{ $exam->log_activity ? 'yes' : 'no' }}.
+            Shuffle questions: {{ $exam->shuffle_questions ? 'yes' : 'no' }}, shuffle options: {{ $exam->shuffle_options ? 'yes' : 'no' }}, one device only: {{ $exam->single_session ? 'yes' : 'no' }}, record suspicious activity: {{ $exam->log_activity ? 'yes' : 'no' }}, answers visible only after closing: {{ $exam->review_after_close ? 'yes' : 'no' }}.
         </p>
     </div>
 

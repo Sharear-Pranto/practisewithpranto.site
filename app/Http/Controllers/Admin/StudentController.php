@@ -128,6 +128,7 @@ class StudentController extends Controller
         $student->forgetSessions();
 
         Activity::log('student.password_reset', 'Reset the password of student ' . $student->student_id . '.', $student);
+        \App\Support\Notify::to($student->id, 'account', 'Your password was changed', 'An administrator set a new password for your account.');
 
         return back()->with('success', 'Password changed. The student was signed out everywhere.');
     }
@@ -155,6 +156,7 @@ class StudentController extends Controller
         }
 
         Activity::log('student.phone_changed', 'Set the phone number of student ' . $student->student_id . ' to ' . $phone . '.', $student);
+        \App\Support\Notify::to($student->id, 'account', 'Your phone number was changed', 'An administrator set your phone number to ' . \App\Support\Phone::display($phone) . '. You can verify it on your account page.', route('student.account', [], false));
 
         return back()->with('success', 'Phone number saved.');
     }
@@ -166,6 +168,7 @@ class StudentController extends Controller
         $student->forceFill(['recovery_email' => null, 'recovery_email_verified_at' => null])->save();
 
         Activity::log('student.recovery_email_removed', 'Removed the recovery email of student ' . $student->student_id . '.', $student);
+        \App\Support\Notify::to($student->id, 'account', 'Your recovery email was removed', 'An administrator removed the recovery email of your account.', route('student.account', [], false));
 
         return back()->with('success', 'Recovery email removed.');
     }
@@ -183,6 +186,7 @@ class StudentController extends Controller
         $student->enrolledCourses()->syncWithoutDetaching([$course->id => ['enrolled_by' => $actor->id]]);
 
         Activity::log('course.student_enrolled', 'Student ' . $student->student_id . ' enrolled in "' . $course->title . '".', $course);
+        \App\Support\Notify::to($student->id, 'course', 'You were added to a course', $course->title, route('student.course', $course, false));
 
         return back()->with('success', 'Course access added.');
     }

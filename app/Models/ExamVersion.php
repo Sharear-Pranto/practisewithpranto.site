@@ -13,7 +13,7 @@ class ExamVersion extends Model
     protected $fillable = [
         'exam_id', 'version', 'title', 'instructions', 'starts_at', 'ends_at', 'duration_minutes',
         'total_marks', 'marks_per_question', 'question_count', 'negative_marking', 'negative_value',
-        'shuffle_questions', 'shuffle_options', 'single_session', 'log_activity', 'published_by', 'published_at',
+        'shuffle_questions', 'shuffle_options', 'single_session', 'log_activity', 'published_by', 'published_at', 'review_after_close',
     ];
 
     protected function casts(): array
@@ -30,6 +30,7 @@ class ExamVersion extends Model
             'shuffle_options'   => 'boolean',
             'single_session'    => 'boolean',
             'log_activity'      => 'boolean',
+            'review_after_close' => 'boolean',
         ];
     }
 

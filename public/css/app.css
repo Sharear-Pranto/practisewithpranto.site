@@ -1352,3 +1352,153 @@ input[type=datetime-local]:focus { outline: none; border-color: var(--primary); 
 .optcount { display: inline-block; margin-right: 8px; padding: 1px 6px; border-radius: 6px; font-size: 13px; white-space: nowrap; }
 .optcount.is-correct { background: var(--success-soft); color: #14532d; font-weight: 700; }
 
+
+/* ---------- notifications and the log ---------- */
+.bell-count { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 2px; }
+.notice { display: block; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; color: var(--text); text-decoration: none; transition: border-color .15s, background .15s; }
+.notice:hover { border-color: var(--primary); background: #f8f9ff; }
+.notice.unread { border-left: 4px solid var(--primary); background: var(--primary-soft); }
+.notice-title { font-weight: 700; }
+.notice-body { margin: 2px 0 4px; color: var(--muted); }
+.notice-dot { display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; background: #ef4444; vertical-align: 1px; }
+.log-data { margin: 6px 0 0; padding: 8px 10px; max-width: 520px; overflow-x: auto; background: var(--surface-2); border-radius: 8px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+input[type=date] { width: 100%; padding: 10px 12px; min-height: 42px; border: 1px solid #d4d9ee; border-radius: var(--radius-sm); font: inherit; font-size: 14.5px; color: var(--text); background: #fff; box-sizing: border-box; }
+input[type=date]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79,70,229,.15); }
+/* ---------- notification button positioning ---------- */
+.nav-bell-mobile {
+    display: none;
+}
+
+.nav-bell-desktop {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.nav-bell-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--nav-h, 40px);
+    height: var(--nav-h, 40px);
+    border: 1px solid #282830;
+    border-radius: 11px;
+    background: #111115;
+    color: #d4d4dc;
+    text-decoration: none;
+    transition: background .2s var(--ease, ease), border-color .2s var(--ease, ease), color .2s var(--ease, ease), transform .15s var(--ease, ease);
+}
+
+.nav-bell-link .ic {
+    width: 18px;
+    height: 18px;
+}
+
+.nav-bell-link:hover {
+    background: #17171d;
+    border-color: #464654;
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+
+.nav-bell-link:active {
+    transform: translateY(0) scale(.97);
+}
+
+.nav-bell-link.active {
+    background: rgba(99, 102, 241, .26);
+    border-color: #818cf8;
+    color: #fff;
+}
+
+/* Optional unread dot on the bell link */
+.nav-bell-link[data-unread="true"]::after,
+.nav-bell-link.has-unread::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22d3ee;
+    box-shadow: 0 0 0 2px #111115;
+}
+
+/* Mobile notification */
+@media (max-width: 1024px) {
+    .nav-bell-desktop {
+        display: none;
+    }
+
+    .nav-bell-mobile {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        margin-left: auto;
+        gap: 8px;
+    }
+
+    .nav-bell-mobile .nav-bell-link {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #121216;
+        border-color: #26262e;
+    }
+
+    .nav-toggle {
+        margin-left: 0;
+    }
+}
+/* ---------- backups ---------- */
+.restore-box { margin-top: 8px; padding: 12px; border: 1px solid #f4a3a3; border-radius: var(--radius-sm); background: var(--danger-soft); max-width: 340px; }
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+
+/* ---------- Notification Count - Top Right Position ---------- */
+.nav-bell-mobile > a,
+.nav-bell-desktop > a,
+.nav-bell-link {
+    position: relative;
+}
+
+.bell-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    left: auto;
+
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 999px;
+    background: #ef4444;
+    border: 2px solid #000000;
+    color: #ffffff;
+
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
+    pointer-events: none;
+    box-sizing: border-box;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .55);
+
+    z-index: 5;
+}
+
+/* Hide badge if empty or zero (optional safety) */
+.bell-count:empty {
+    display: none;
+}

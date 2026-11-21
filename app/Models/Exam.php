@@ -14,7 +14,7 @@ class Exam extends Model
     protected $fillable = [
         'title', 'instructions', 'course_id', 'subject_id', 'status', 'published_version_id', 'unpublished_changes',
         'starts_at', 'ends_at', 'duration_minutes', 'marks_mode', 'marks_value', 'negative_marking', 'negative_value',
-        'shuffle_questions', 'shuffle_options', 'single_session', 'log_activity', 'created_by',
+        'shuffle_questions', 'shuffle_options', 'single_session', 'log_activity', 'created_by', 'review_after_close',
     ];
 
     protected function casts(): array
@@ -29,6 +29,7 @@ class Exam extends Model
             'shuffle_options'     => 'boolean',
             'single_session'      => 'boolean',
             'log_activity'        => 'boolean',
+            'review_after_close'  => 'boolean',
             'unpublished_changes' => 'boolean',
         ];
     }

@@ -7,6 +7,10 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExamController;
 use App\Http\Controllers\Admin\ModeratorController;
 use App\Http\Controllers\Admin\ResultController;
+use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\HealthController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Admin\ExamAnalyticsController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\AnswerSheetController;
@@ -159,6 +163,21 @@ Route::prefix('admin')->name('admin.')->group(function () use ($staff) {
         });
         Route::post('results/{attempt}/adjust', [ResultController::class, 'adjust'])
             ->middleware($staff('results.adjust'))->name('results.adjust');
+        // activity log and notifications
+        Route::get('logs', [LogController::class, 'index'])->middleware($staff('logs.view'))->name('logs.index');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::get('notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read');
+        // backups and system health (the controllers allow the Admin only)
+        Route::middleware($staff('admin.full'))->group(function () {
+            Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
+            Route::post('backups', [BackupController::class, 'store'])->name('backups.store');
+            Route::post('backups/upload', [BackupController::class, 'upload'])->name('backups.upload');
+            Route::get('backups/{name}/download', [BackupController::class, 'download'])->name('backups.download');
+            Route::post('backups/{name}/restore', [BackupController::class, 'restore'])->name('backups.restore');
+            Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
+            Route::get('health', [HealthController::class, 'index'])->name('health.index');
+        });
         // students
         Route::middleware($staff('students.manage'))->group(function () {
             Route::get('students', [StudentController::class, 'index'])->name('students.index');
@@ -214,6 +233,10 @@ Route::prefix('student')->name('student.')->group(function () {
         Route::get('exams/{exam}/submitted', [StudentExamController::class, 'submitted'])->name('exams.submitted');
         Route::get('exams/{exam}/review', [StudentExamController::class, 'review'])->name('exams.review');
         Route::get('results', [StudentExamController::class, 'results'])->name('results');
+
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::get('notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read');
 
         Route::post('account/phone', [ProfileController::class, 'startPhone'])->middleware('throttle:10,1')->name('phone.start');
         Route::post('account/phone/verify', [ProfileController::class, 'verifyPhone'])->middleware('throttle:10,1')->name('phone.verify');

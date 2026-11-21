@@ -15,6 +15,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->app['router']->pushMiddlewareToGroup('web', \App\Http\Middleware\SecurityHeaders::class);
         // login attempts are counted in the file cache, so no cache table is needed
         config(['cache.limiter' => 'file']);
 

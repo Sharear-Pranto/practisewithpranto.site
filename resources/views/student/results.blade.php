@@ -34,7 +34,7 @@
                             <td data-label="Submitted">{{ \App\Support\DateFmt::stamp($attempt->submitted_at) }}</td>
                             <td data-label="Marks"><strong>{{ (float) $attempt->score }} / {{ $total }}</strong> <span class="muted small">({{ $total ? round($attempt->score / $total * 100, 1) : 0 }}%)</span></td>
                             <td data-label="Correct / wrong / blank">{{ $attempt->correct_count }} / {{ $attempt->wrong_count }} / {{ $attempt->unanswered_count }}</td>
-                            <td><a class="btn btn-sm" href="{{ route('student.exams.review', $attempt->exam) }}">Review answers</a></td>
+                            <td>@if (\App\Services\ExamAttempts::reviewOpen($attempt->version, $attempt->exam))<a class="btn btn-sm" href="{{ route('student.exams.review', $attempt->exam) }}">Review answers</a>@else<span class="muted small">Review opens {{ \App\Support\DateFmt::stamp($attempt->version->ends_at) }}</span>@endif</td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="muted">You have not completed any examination yet.</td></tr>

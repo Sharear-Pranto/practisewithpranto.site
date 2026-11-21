@@ -14,6 +14,7 @@ class FinalizeExamAttempts extends Command
     public function handle(): int
     {
         $count = ExamAttempts::finalizeOverdue();
+        \App\Support\AppSettings::set('scheduler_last_run', now()->toIso8601String());
 
         $this->info('Finalized ' . $count . ' attempt(s).');
 

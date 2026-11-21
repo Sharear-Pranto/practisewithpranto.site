@@ -99,6 +99,10 @@
         <label class="perm"><input type="checkbox" name="single_session" value="1" @checked($flag('single_session'))><span>Allow only one device or browser session at a time</span></label>
         <label class="perm"><input type="checkbox" name="log_activity" value="1" @checked($flag('log_activity', true))><span>Record suspicious activity</span></label>
 
+        <h2>Answer review</h2>
+        <p class="muted small">Students always see their marks right after submitting. This decides when they can see the correct answers and explanations.</p>
+        <label class="perm"><input type="checkbox" name="review_after_close" value="1" @checked($flag('review_after_close'))><span>Students can review the correct answers only after the examination closes (after the expiry time)</span></label>
+
         <div class="form-actions">
             <button type="submit" class="btn btn-primary btn-lg">{{ $exam ? 'Save changes' : 'Create examination' }}</button>
         </div>

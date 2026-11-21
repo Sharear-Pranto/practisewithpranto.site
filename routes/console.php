@@ -8,3 +8,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 \Illuminate\Support\Facades\Schedule::command('exams:finalize')->everyMinute();
+
+\Illuminate\Support\Facades\Schedule::command('backup:run')->dailyAt('02:00');
+\Illuminate\Support\Facades\Schedule::command('app:cleanup')->dailyAt('03:30');

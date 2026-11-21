@@ -210,6 +210,8 @@ class ResultController extends Controller
             ['attempt' => $attempt->id, 'new_score' => $new, 'reason' => trim($data['reason'])]
         );
 
+        \App\Support\Notify::marksAdjusted($attempt, $new, $actor);
+
         return back()->with('success', 'The marks were changed and the change was recorded.');
     }
 }

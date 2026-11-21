@@ -30,6 +30,20 @@ class ExamAttempts
             && now()->getTimestamp() <= $attempt->deadline_at->getTimestamp() + self::GRACE_SECONDS;
     }
 
+    // May the student see the correct answers now? Some exams keep them hidden until the examination closes.
+    public static function reviewOpen(ExamVersion $version, ?Exam $exam = null): bool
+    {
+        if (!$version->review_after_close) {
+            return true;
+        }
+
+        if ($exam && $exam->status === 'cancelled') {
+            return true;
+        }
+
+        return $version->ends_at->lte(now());
+    }
+
     // Creates the attempt: the question order and every option order are fixed here, once.
     public static function begin(Exam $exam, ExamVersion $version, User $student): ExamAttempt
     {
@@ -160,6 +174,7 @@ class ExamAttempts
         if ($done->status === 'submitted' && $done->wasChanged('status')) {
             $student = User::withTrashed()->find($done->user_id);
             $exam = Exam::find($done->exam_id);
+            \App\Support\Notify::resultReady($done, $exam);
 
             Activity::log(
                 'exam.submitted',

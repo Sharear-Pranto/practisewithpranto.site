@@ -183,6 +183,7 @@ class CourseController extends Controller
         $course->students()->syncWithoutDetaching([$student->id => ['enrolled_by' => $actor->id]]);
 
         Activity::log('course.student_enrolled', 'Student ' . $student->student_id . ' enrolled in "' . $course->title . '".', $course);
+        \App\Support\Notify::to($student->id, 'course', 'You were added to a course', $course->title, route('student.course', $course, false));
 
         return back()->with('success', $student->name . ' now has access to this course.');
     }

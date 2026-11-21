@@ -117,6 +117,7 @@ class ExamController extends Controller
             'shuffle_options'   => ['nullable', 'boolean'],
             'single_session'    => ['nullable', 'boolean'],
             'log_activity'      => ['nullable', 'boolean'],
+            'review_after_close' => ['nullable', 'boolean'],
         ]);
 
         abort_unless($actor->canAccessCourse((int) $data['course_id']), 403, 'You do not have access to this course.');
@@ -169,6 +170,7 @@ class ExamController extends Controller
             'shuffle_options'   => !empty($data['shuffle_options']),
             'single_session'    => !empty($data['single_session']),
             'log_activity'      => !empty($data['log_activity']),
+            'review_after_close' => !empty($data['review_after_close']),
         ];
     }
 
@@ -662,6 +664,7 @@ class ExamController extends Controller
                     'shuffle_options'    => $exam->shuffle_options,
                     'single_session'     => $exam->single_session,
                     'log_activity'       => $exam->log_activity,
+                    'review_after_close' => $exam->review_after_close,
                     'published_by'       => $actor->id,
                     'published_at'       => now(),
                 ]);
@@ -704,6 +707,8 @@ class ExamController extends Controller
 
         Activity::log('exam.published', 'Published "' . $exam->title . '" as version ' . $version->version . '.', $exam, ['version' => $version->version]);
 
+        \App\Support\Notify::examPublished($exam, $version, $actor);
+
         return redirect()->route('admin.exams.show', $exam)->with('success', 'Published as version ' . $version->version . '. A permanent copy of the questions was saved.');
     }
 
@@ -737,6 +742,8 @@ class ExamController extends Controller
         $exam->forceFill(['status' => 'cancelled', 'unpublished_changes' => false])->save();
 
         Activity::log('exam.cancelled', 'Cancelled "' . $exam->title . '".', $exam);
+
+        \App\Support\Notify::examCancelled($exam);
 
         return back()->with('success', 'The examination was cancelled. Students can no longer start it; any results are kept.');
     }
