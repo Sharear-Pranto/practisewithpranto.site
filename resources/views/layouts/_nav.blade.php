@@ -4,9 +4,9 @@
     $u = auth()->user();
     $label = $u ? ($u->name ?? $u->email ?? 'User') : 'User';
     $initial = $u ? mb_strtoupper(mb_substr($label, 0, 1)) : 'U';
-    $inContent = request()->is('questions', 'questions/*/edit', 'chapters', 'admin/courses*');
+    $inContent = request()->is('questions', 'questions/*/edit', 'questions/create*', 'chapters', 'admin/courses*');
     $inExams   = request()->is('admin/exams*', 'admin/results*');
-    $inPeople  = request()->is('admin/students*', 'admin/moderators*');
+    $inPeople  = request()->is('admin/students*', 'admin/moderators*', 'admin/logs*');
 @endphp
 
 {{-- <a class="skip-link" href="#main">Skip to content</a> --}}
@@ -130,7 +130,7 @@
 
                     @endcanany
 
-                    @canany(['students.manage', 'moderators.add', 'moderators.remove'])
+                    @canany(['students.manage', 'moderators.add', 'moderators.remove', 'logs.view'])
 
                         <details class="nav-group {{ $inPeople ? 'active' : '' }}">
 
@@ -269,14 +269,8 @@
 
                 </div>
 
-            @endauth
-
-        </nav>
-
-    </div>
-
-    {{-- Mobile Profile Section --}}
-    @if($u)
+                {{-- Mobile profile: inside the menu, so it shows only when the menu is open --}}
+                @if($u)
 
         <div class="nav-profile">
 
@@ -315,6 +309,13 @@
         </div>
 
     @endif
+
+            @endauth
+
+        </nav>
+
+    </div>
+
 
 </header>
 

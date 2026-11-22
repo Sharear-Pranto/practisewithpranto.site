@@ -5,6 +5,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
 
     <link rel="icon"
           type="image/png"
@@ -128,9 +129,7 @@
 
                                     <strong>{{ $label }}</strong>
 
-                                    @if(!empty($u->name) && !empty($u->email))
-                                        <small>{{ $u->email }}</small>
-                                    @endif
+                                    @if(!empty($u->student_id))<small>Student ID {{ $u->student_id }}</small>@elseif(!empty($u->email))<small>{{ $u->email }}</small>@endif
 
                                 </div>
 
@@ -168,9 +167,7 @@
 
                         <strong>{{ $label }}</strong>
 
-                        @if(!empty($u->name) && !empty($u->email))
-                            <small>{{ $u->email }}</small>
-                        @endif
+                        @if(!empty($u->student_id))<small>Student ID {{ $u->student_id }}</small>@elseif(!empty($u->email))<small>{{ $u->email }}</small>@endif
 
                     </div>
 
