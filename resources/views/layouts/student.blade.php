@@ -5,6 +5,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#000000">
 
     <link rel="icon"
@@ -20,15 +21,19 @@
     <link rel="stylesheet"
           href="{{ asset('css/app.css') }}?v={{ file_exists(public_path('css/app.css')) ? filemtime(public_path('css/app.css')) : 0 }}">
 
+    <link rel="stylesheet" href="{{ asset('css/student.css') }}?v={{ file_exists(public_path('css/student.css')) ? filemtime(public_path('css/student.css')) : 0 }}">
+
     <script defer
             src="{{ asset('js/app.js') }}?v={{ file_exists(public_path('js/app.js')) ? filemtime(public_path('js/app.js')) : 0 }}">
     </script>
+
+    <script defer src="{{ asset('js/student.js') }}?v={{ file_exists(public_path('js/student.js')) ? filemtime(public_path('js/student.js')) : 0 }}"></script>
 
     @stack('head')
 
 </head>
 
-<body>
+<body class="sx-protect" data-sx-ping="{{ route('student.ping') }}">
 
     @include('layouts._icons')
 

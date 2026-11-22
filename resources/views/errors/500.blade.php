@@ -1,0 +1,1 @@
+@include('errors._shell', ['code' => 500, 'title' => 'Something went wrong', 'message' => 'This is a problem on our side, not yours. Please try again in a moment. If it keeps happening, tell your teacher or the administrator.', 'reload' => true])

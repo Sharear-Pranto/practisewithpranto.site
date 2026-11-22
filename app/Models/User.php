@@ -169,6 +169,13 @@ class User extends Authenticatable
     // Signs this person out of every device (optionally keeping the current one).
     public function forgetSessions(?string $exceptSessionId = null): void
     {
+
+        // a student has one active device: ending the sessions frees (or re-points) that slot, whatever the session driver is
+        if ($this->isStudent()) {
+            DB::table('users')->where('id', $this->id)->update([
+                'active_session_id' => $exceptSessionId ?: \App\Support\StudentSession::REVOKED,
+            ]);
+        }
         if (config('session.driver') !== 'database') {
             return;
         }

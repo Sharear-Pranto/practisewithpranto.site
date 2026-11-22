@@ -11,8 +11,10 @@
     <link rel="stylesheet" href="{{ asset('vendor/katex/katex.min.css') }}">
     <script defer src="{{ asset('vendor/katex/katex.min.js') }}"></script>
     <script defer src="{{ asset('vendor/katex/contrib/auto-render.min.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset('css/student.css') }}?v={{ file_exists(public_path('css/student.css')) ? filemtime(public_path('css/student.css')) : 0 }}">
+    <script defer src="{{ asset('js/student.js') }}?v={{ file_exists(public_path('js/student.js')) ? filemtime(public_path('js/student.js')) : 0 }}"></script>
 </head>
-<body class="exam-body">
+<body class="exam-body sx-protect">
     @yield('content')
     @stack('scripts')
 </body>

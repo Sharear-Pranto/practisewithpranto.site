@@ -1,0 +1,1 @@
+@include('errors._shell', ['code' => 429, 'title' => 'Too many requests', 'message' => 'You are doing that too quickly. Please wait a minute and try again.', 'reload' => true])

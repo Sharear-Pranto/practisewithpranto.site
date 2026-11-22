@@ -178,6 +178,11 @@ Route::prefix('admin')->name('admin.')->group(function () use ($staff) {
             Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
             Route::get('health', [HealthController::class, 'index'])->name('health.index');
         });
+        // active student sessions
+        Route::middleware($staff('students.manage'))->group(function () {
+            Route::get('sessions', [\App\Http\Controllers\Admin\SessionController::class, 'index'])->name('sessions.index');
+            Route::post('sessions/{studentId}/end', [\App\Http\Controllers\Admin\SessionController::class, 'end'])->whereNumber('studentId')->name('sessions.end');
+        });
         // students
         Route::middleware($staff('students.manage'))->group(function () {
             Route::get('students', [StudentController::class, 'index'])->name('students.index');
@@ -207,6 +212,7 @@ Route::prefix('student')->name('student.')->group(function () {
 
     Route::middleware(StudentAccess::class)->group(function () {
         Route::post('logout', [StudentAuthController::class, 'logout'])->name('logout');
+        Route::get('ping', \App\Http\Controllers\Student\PingController::class)->middleware('throttle:90,1')->name('ping');
         Route::get('welcome', [PortalController::class, 'welcome'])->name('welcome');
         Route::get('dashboard', [PortalController::class, 'dashboard'])->name('dashboard');
         Route::get('courses/{course}', [PortalController::class, 'course'])->name('course');

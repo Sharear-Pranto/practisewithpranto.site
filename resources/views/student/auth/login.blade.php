@@ -1,6 +1,23 @@
 @extends('layouts.auth')
 @section('title', 'Student sign in')
 @section('content')
+    @if (request('reason') === 'other_device')
+        <div class="alert alert-warn" role="alert">
+            <svg class="ic"><use href="#i-alert"/></svg>
+            <div>Your account has been logged in from another device. Please log in again.</div>
+        </div>
+    @elseif (request('reason') === 'signed_out')
+        <div class="alert alert-warn" role="alert">
+            <svg class="ic"><use href="#i-alert"/></svg>
+            <div>You were signed out. Please sign in again.</div>
+        </div>
+    @elseif (request('reason') === 'expired')
+        <div class="alert alert-warn" role="alert">
+            <svg class="ic"><use href="#i-alert"/></svg>
+            <div>Your session has ended. Please sign in again.</div>
+        </div>
+    @endif
+
     <div class="card">
         <h1>Student sign in</h1>
         <form method="POST" action="{{ route('student.login.store') }}">

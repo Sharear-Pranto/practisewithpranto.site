@@ -1,0 +1,1 @@
+@include('errors._shell', ['code' => 503, 'title' => 'Back soon', 'message' => 'The website is being updated. Please try again in a few minutes.', 'reload' => true])

@@ -3,6 +3,7 @@
 @section('content')
     <div class="page-head">
         <h1>Students <span class="badge">{{ $students->total() }}</span></h1>
+        <a class="btn" href="{{ route('admin.sessions.index') }}"><svg class="ic"><use href="#i-users"/></svg> Active sessions</a>
     </div>
 
     <form method="GET" action="{{ route('admin.students.index') }}" class="card filters" style="grid-template-columns: 2fr 1fr 1.5fr auto;">

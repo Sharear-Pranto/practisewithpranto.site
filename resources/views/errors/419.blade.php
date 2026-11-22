@@ -1,0 +1,1 @@
+@include('errors._shell', ['code' => 419, 'title' => 'This page expired', 'message' => 'For your security the page timed out. Reload it and try again. Nothing you already saved was lost.', 'reload' => true])

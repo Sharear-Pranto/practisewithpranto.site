@@ -97,6 +97,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $student->forceFill(['last_login_at' => now()])->save();
 
+        \App\Support\StudentSession::claim($student, $request);
         Activity::log('student.registered', 'Registered with Student ID ' . $student->student_id . '.', $student, [], $student);
 
         return redirect()->route('student.welcome');
@@ -158,6 +159,7 @@ class AuthController extends Controller
 
         $student = Auth::user();
         $student->forceFill(['last_login_at' => now()])->save();
+        \App\Support\StudentSession::claim($student, $request);
         Activity::log('student.login', 'Signed in.', $student);
 
         // an old account signing in by email is shown its new Student ID and asked to add a phone number
@@ -168,6 +170,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        \App\Support\StudentSession::release(Auth::user(), $request);
         Activity::log('student.logout', 'Signed out.');
 
         Auth::logout();
