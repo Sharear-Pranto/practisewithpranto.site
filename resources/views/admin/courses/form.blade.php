@@ -31,6 +31,69 @@
             <span>Active (students can only open active courses)</span>
         </label>
 
+        <h2>Availability</h2>
+        @php
+            $tz = config('display.timezone', 'Asia/Dhaka');
+            $local = fn ($date) => $date ? $date->copy()->timezone($tz)->format('Y-m-d\TH:i') : '';
+            $expiryOn = (bool) old('expiry_enabled', $course ? $course->expiry_enabled : false);
+            $startValue = old('starts_at', ($course && $course->starts_at) ? $local($course->starts_at) : now()->timezone($tz)->format('Y-m-d\TH:i'));
+            $endValue = old('ends_at', $course ? $local($course->ends_at) : '');
+        @endphp
+        <label class="perm" style="margin-bottom: 10px;">
+            <input type="checkbox" id="expiry_enabled" name="expiry_enabled" value="1" @checked($expiryOn)>
+            <span>Limit this course to a period of time</span>
+        </label>
+        <div id="expiry-fields" class="grid-2">
+            <div class="field">
+                <label for="starts_at">Starts at</label>
+                <input type="datetime-local" id="starts_at" name="starts_at" value="{{ $startValue }}">
+                <p class="hint">Bangladesh time. It is filled with the current time and you can change it. <a href="#" id="starts-now">Set to now</a></p>
+            </div>
+            <div class="field">
+                <label for="ends_at">Ends at</label>
+                <input type="datetime-local" id="ends_at" name="ends_at" value="{{ $endValue }}">
+                <p class="hint">Required when the time limit is on.</p>
+            </div>
+        </div>
+        <p class="muted small">Without a time limit the course stays open as long as it is Active. When the end time passes, students immediately lose access to the course, its questions and practice, and cannot start its examinations. Results and past records stay.</p>
+        <script>
+            (function () {
+                var zone = @json($tz);
+                var box = document.getElementById('expiry_enabled');
+                var wrap = document.getElementById('expiry-fields');
+                var start = document.getElementById('starts_at');
+                var end = document.getElementById('ends_at');
+
+                function nowInZone() {
+                    var p = {};
+                    new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+                        .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+
+                    return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+                }
+
+                function sync() {
+                    var on = box.checked;
+
+                    start.disabled = !on;
+                    end.disabled = !on;
+                    end.required = on;
+                    wrap.style.opacity = on ? '1' : '.55';
+
+                    if (on && !start.value) { start.value = nowInZone(); }
+                }
+
+                box.addEventListener('change', sync);
+                document.getElementById('starts-now').addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    if (!start.disabled) { start.value = nowInZone(); }
+                });
+
+                sync();
+            })();
+        </script>
+
         <h2>Chapters in this course</h2>
         <p class="muted small">The subjects of the course follow from the chapters you tick.</p>
         @foreach ($subjects as $subject)

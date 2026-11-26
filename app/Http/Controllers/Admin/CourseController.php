@@ -50,11 +50,37 @@ class CourseController extends Controller
             'title'           => ['required', 'string', 'max:150'],
             'description'     => ['nullable', 'string', 'max:2000'],
             'is_active'       => ['nullable', 'boolean'],
+            'expiry_enabled' => ['nullable', 'boolean'],
+            'starts_at'      => ['nullable', 'date'],
+            'ends_at'        => ['nullable', 'date'],
             'chapter_ids'     => ['nullable', 'array'],
             'chapter_ids.*'   => ['integer', Rule::exists('chapters', 'id')],
             'moderator_ids'   => ['nullable', 'array'],
             'moderator_ids.*' => ['integer', Rule::exists('users', 'id')->where('role', User::ROLE_MODERATOR)->whereNull('deleted_at')],
         ];
+    }
+
+    // The time limit of a course. The start defaults to now; an enabled limit needs an end after the start.
+    private function expiryFields(array $data): array
+    {
+        $enabled = !empty($data['expiry_enabled']);
+        $zone = config('display.timezone', 'Asia/Dhaka');
+        $starts = !empty($data['starts_at']) ? \Carbon\Carbon::parse($data['starts_at'], $zone)->utc() : null;
+        $ends = !empty($data['ends_at']) ? \Carbon\Carbon::parse($data['ends_at'], $zone)->utc() : null;
+
+        if ($enabled) {
+            if (!$ends) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['ends_at' => 'Set the date and time when the course ends.']);
+            }
+
+            $starts ??= now();
+
+            if ($ends->lte($starts)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['ends_at' => 'The end must be after the start.']);
+            }
+        }
+
+        return ['expiry_enabled' => $enabled, 'starts_at' => $starts, 'ends_at' => $ends];
     }
 
     public function index(Request $request)
@@ -82,6 +108,7 @@ class CourseController extends Controller
                 'title'       => $data['title'],
                 'description' => $data['description'] ?? null,
                 'is_active'   => !empty($data['is_active']),
+                ...$this->expiryFields($data),
                 'created_by'  => $actor->id,
             ]);
 
@@ -137,6 +164,7 @@ class CourseController extends Controller
                 'title'       => $data['title'],
                 'description' => $data['description'] ?? null,
                 'is_active'   => !empty($data['is_active']),
+                ...$this->expiryFields($data),
             ]);
 
             $course->chapters()->sync(array_map('intval', (array) ($data['chapter_ids'] ?? [])));

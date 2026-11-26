@@ -21,13 +21,20 @@ class PortalController extends Controller
 
     public function dashboard(Request $request)
     {
-        $courses = $request->user()->enrolledCourses()
+        $student = $request->user();
+
+        $all = $student->enrolledCourses()
             ->where('courses.is_active', true)
             ->with('chapters')
             ->orderBy('courses.title')
             ->get();
 
-        return view('student.dashboard', ['student' => $request->user(), 'courses' => $courses, 'practice' => PracticeStats::forStudent($request->user()->id)]);
+        return view('student.dashboard', [
+            'student'       => $student,
+            'courses'       => $all->filter(fn ($c) => $c->isOpen())->values(),
+            'lockedCourses' => $all->reject(fn ($c) => $c->isOpen())->values(),
+            'practice'      => PracticeStats::forStudent($student->id),
+        ]);
     }
 
     // A course the student is enrolled in: its subjects and chapters, with how many questions each has.
@@ -40,15 +47,22 @@ class PortalController extends Controller
 
         abort_unless($enrolled, 404);
 
-        $chapters = $course->chapters()->with('subject')->get()
-            ->sortBy(fn ($c) => sprintf('%03d-%05d-%05d', $c->subject->class_level, $c->subject_id, $c->id))
+        // an expired or not yet started course is closed here on the server, not just hidden in the menu
+        if (!$course->isOpen()) {
+            return response()->view('student.course-locked', ['course' => $course], 403);
+        }
+
+        // only the chapters of this course, as main chapters with their parts
+        $sections = $course->chapters()->with('subject')->get()
+            ->groupBy('subject_id')
+            ->map(fn ($group) => [
+                'subject' => $group->first()->subject,
+                'groups'  => \App\Support\ChapterGroups::build($group),
+            ])
+            ->sortBy(fn ($s) => sprintf('%03d-%05d', $s['subject']->class_level, $s['subject']->id))
             ->values();
 
-        return view('student.course', [
-            'course'  => $course,
-            'grouped' => $chapters->groupBy('subject_id'),
-            'stats'   => CourseStats::forChapters($chapters->pluck('id')->all()),
-        ]);
+        return view('student.course', ['course' => $course, 'sections' => $sections]);
     }
 
     public function account(Request $request, VerificationCodes $codes)

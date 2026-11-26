@@ -137,7 +137,7 @@ class StudyController extends Controller
             ->where('type', 'mcq')
             ->whereIn('mcq_kind', [1, 2])
             ->whereNotNull('option_a')
-            ->whereIn('chapter_id', $run['chapters'] ?: [0]);
+            ->whereIn('chapter_id', array_values(array_intersect($run['chapters'], StudentScope::chapterIds($student))) ?: [0]);
 
         if ($run['difficulty']) {
             $query->where('difficulty', $run['difficulty']);
@@ -223,7 +223,18 @@ class StudyController extends Controller
             return redirect()->route('student.practice');
         }
 
+        if (!array_intersect($run['chapters'], StudentScope::chapterIds($student))) {
+            $request->session()->forget('practice');
+
+            return redirect()->route('student.practice')->withErrors(['course' => 'This course is no longer available to you.']);
+        }
         $question = $run['current'] ? Question::with('parent')->find($run['current']) : null;
+
+        if ($question && !in_array((int) $question->chapter_id, StudentScope::chapterIds($student), true)) {
+            $request->session()->forget('practice');
+
+            return redirect()->route('student.practice')->withErrors(['course' => 'This course is no longer available to you.']);
+        }
 
         if ($question && $run['answered']) {
             return view('student.practice.result', $this->resultData($question, $run['answered'], count($run['seen'])));
@@ -270,6 +281,12 @@ class StudyController extends Controller
         }
 
         $question = Question::find($run['current']);
+
+        if ($question && !in_array((int) $question->chapter_id, StudentScope::chapterIds($student), true)) {
+            $request->session()->forget('practice');
+
+            return redirect()->route('student.practice')->withErrors(['course' => 'This course is no longer available to you.']);
+        }
 
         if (!$question) {
             $run['current'] = null;

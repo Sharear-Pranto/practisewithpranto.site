@@ -7,33 +7,44 @@
             @if ($course->description)
                 <div class="muted">{{ $course->description }}</div>
             @endif
+            @include('student._course-validity', ['course' => $course])
         </div>
         <a class="btn" href="{{ route('student.dashboard') }}">Back to dashboard</a>
     </div>
 
-    @forelse ($grouped as $chapters)
-        <div class="card" style="padding: 0;">
-            <div style="padding: 16px 18px 6px;"><h2>Class {{ $chapters->first()->subject->class_level }} - {{ $chapters->first()->subject->name }}</h2></div>
-            <div class="table-wrap">
-                <table class="table">
-                    <thead><tr><th>Chapter</th><th>MCQ</th><th>CQ</th><th>SQ</th></tr></thead>
-                    <tbody>
-                        @foreach ($chapters as $chapter)
-                            @php $s = $stats->get($chapter->id); @endphp
-                            <tr>
-                                <td>{{ $chapter->name }}</td>
-                                <td>{{ (int) ($s->mcq ?? 0) }}</td>
-                                <td>{{ (int) ($s->cq ?? 0) }}</td>
-                                <td>{{ (int) ($s->sq ?? 0) }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    @empty
-        <div class="card empty">This course has no chapters yet.</div>
-    @endforelse
+    @forelse ($sections as $section)
+        <section class="card chap-card">
+            <h2>Class {{ $section['subject']->class_level }} - {{ $section['subject']->name }}</h2>
 
-    <p class="muted small">Browsing and practising the questions of this course arrives in the next phase.</p>
+            @foreach ($section['groups'] as $group)
+                @if ($group['multi'])
+                    <details class="chap-group">
+                        <summary>{{ $group['title'] }}</summary>
+                        <div class="chap-parts">
+                            @foreach ($group['parts'] as $part)
+                                <div class="chap-part">
+                                    <span class="chap-part-name"><span class="chap-part-label">{{ $part['label'] }}</span></span>
+                                    <span class="chap-actions">
+                                        <a class="btn btn-sm btn-primary" href="{{ route('student.practice', ['course_id' => $course->id, 'chapter_id' => $part['id']]) }}">Practice</a>
+                                        <a class="btn btn-sm" href="{{ route('student.questions', ['course_id' => $course->id, 'chapter_id' => $part['id']]) }}">Q&amp;A</a>
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </details>
+                @else
+                    @php $only = $group['parts'][0]; @endphp
+                    <div class="chap-row">
+                        <span>{{ $group['title'] }}</span>
+                        <span class="chap-actions">
+                            <a class="btn btn-sm btn-primary" href="{{ route('student.practice', ['course_id' => $course->id, 'chapter_id' => $only['id']]) }}">Practice</a>
+                            <a class="btn btn-sm" href="{{ route('student.questions', ['course_id' => $course->id, 'chapter_id' => $only['id']]) }}">Q&amp;A</a>
+                        </span>
+                    </div>
+                @endif
+            @endforeach
+        </section>
+    @empty
+        <div class="card empty">This course has no chapters yet. Please check again later.</div>
+    @endforelse
 @endsection

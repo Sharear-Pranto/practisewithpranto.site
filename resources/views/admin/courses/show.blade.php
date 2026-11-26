@@ -4,6 +4,7 @@
     <div class="page-head">
         <div>
             <h1>{{ $course->title }} <span class="badge {{ $course->is_active ? 'badge-sq' : '' }}">{{ $course->is_active ? 'Active' : 'Inactive' }}</span></h1>
+            <div style="margin: 4px 0 6px;">@include('admin.courses._availability', ['course' => $course])</div>
             @if ($course->description)
                 <div class="muted">{{ $course->description }}</div>
             @endif

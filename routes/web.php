@@ -219,13 +219,17 @@ Route::prefix('student')->name('student.')->group(function () {
         Route::get('account', [PortalController::class, 'account'])->name('account');
         Route::put('account', [PortalController::class, 'updateAccount'])->name('account.update');
 
+        Route::get('practice', [\App\Http\Controllers\Student\PracticeController::class, 'index'])->name('practice');
+        Route::post('practice/start', [\App\Http\Controllers\Student\PracticeController::class, 'start'])->name('practice.start');
+        Route::get('practice/run', [\App\Http\Controllers\Student\PracticeController::class, 'run'])->name('practice.run');
+        Route::get('practice/state', [\App\Http\Controllers\Student\PracticeController::class, 'state'])->name('practice.state');
+        Route::post('practice/next', [\App\Http\Controllers\Student\PracticeController::class, 'next'])->middleware('throttle:240,1')->name('practice.next');
+        Route::post('practice/goto', [\App\Http\Controllers\Student\PracticeController::class, 'jump'])->middleware('throttle:240,1')->name('practice.jump');
+        Route::post('practice/answer', [\App\Http\Controllers\Student\PracticeController::class, 'answer'])->middleware('throttle:240,1')->name('practice.answer');
+        Route::post('practice/flag', [\App\Http\Controllers\Student\PracticeController::class, 'flag'])->middleware('throttle:240,1')->name('practice.flag');
+        Route::post('practice/finish', [\App\Http\Controllers\Student\PracticeController::class, 'finish'])->name('practice.finish');
+
         Route::get('questions', [StudyController::class, 'questions'])->name('questions');
-        Route::get('practice', [StudyController::class, 'practice'])->name('practice');
-        Route::post('practice/start', [StudyController::class, 'start'])->name('practice.start');
-        Route::get('practice/question', [StudyController::class, 'show'])->name('practice.show');
-        Route::post('practice/answer', [StudyController::class, 'answer'])->middleware('throttle:60,1')->name('practice.answer');
-        Route::post('practice/next', [StudyController::class, 'next'])->name('practice.next');
-        Route::post('practice/finish', [StudyController::class, 'finish'])->name('practice.finish');
         Route::get('progress', [StudyController::class, 'progress'])->name('progress');
 
         Route::get('exams', [StudentExamController::class, 'index'])->name('exams');

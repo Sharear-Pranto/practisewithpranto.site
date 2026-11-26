@@ -5,7 +5,7 @@
 
     <div class="card id-card">
         <div class="id-label">Your Student ID</div>
-        <div class="id-value">{{ $student->student_id }}</div>
+        <div class="id-value" data-copy="{{ $student->student_id }}" data-copy-label="Student ID copied" role="button" tabindex="0" title="Tap to copy">{{ $student->student_id }}</div>
         <div class="muted small">Permanent. It cannot be changed, even if you change your phone number or email.</div>
     </div>
 

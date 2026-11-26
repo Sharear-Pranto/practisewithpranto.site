@@ -17,7 +17,7 @@
                     @forelse ($courses as $course)
                         <tr>
                             <td><a href="{{ route('admin.courses.show', $course) }}">{{ $course->title }}</a></td>
-                            <td><span class="badge {{ $course->is_active ? 'badge-sq' : '' }}">{{ $course->is_active ? 'Active' : 'Inactive' }}</span></td>
+                            <td><span class="badge {{ $course->is_active ? 'badge-sq' : '' }}">{{ $course->is_active ? 'Active' : 'Inactive' }}</span> @include('admin.courses._availability', ['course' => $course])</td>
                             <td>{{ $course->chapters_count }}</td>
                             <td>{{ $course->students_count }}</td>
                             <td>{{ $course->moderators_count }}</td>

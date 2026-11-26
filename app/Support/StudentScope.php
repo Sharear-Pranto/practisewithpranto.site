@@ -10,7 +10,7 @@ class StudentScope
 {
     public static function courses(User $student)
     {
-        return $student->enrolledCourses()->where('courses.is_active', true)->orderBy('courses.title');
+        return $student->enrolledCourses()->where('courses.is_active', true)->openNow()->orderBy('courses.title');
     }
 
     // Chapter ids of all the student's courses, or of one of them.

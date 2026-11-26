@@ -360,4 +360,51 @@
         doc.addEventListener('visibilitychange', function () { if (!doc.hidden) { ping(); } });
         win.addEventListener('focus', ping);
     });
+
+    /* ---------- live countdowns: <span data-countdown data-remaining="seconds" data-suffix=" left" data-reload="1"> ----------
+       The time left is sent by the server and counted down here, so the clock of the device does not matter. */
+    ready(function () {
+        var items = [].slice.call(doc.querySelectorAll('[data-countdown]'));
+
+        if (!items.length) { return; }
+
+        var started = win.performance.now();
+
+        function two(n) { return n < 10 ? '0' + n : String(n); }
+        function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+        function format(total) {
+            var d = Math.floor(total / 86400);
+            var h = Math.floor((total % 86400) / 3600);
+            var m = Math.floor((total % 3600) / 60);
+            var s = total % 60;
+
+            if (d > 0) { return plural(d, 'day') + ' ' + plural(h, 'hour') + ' ' + m + ' min'; }
+            if (h > 0) { return plural(h, 'hour') + ' ' + m + ' min ' + two(s) + ' s'; }
+            if (m > 0) { return m + ' min ' + two(s) + ' s'; }
+
+            return s + ' s';
+        }
+
+        function tick() {
+            var elapsed = Math.floor((win.performance.now() - started) / 1000);
+
+            items.forEach(function (el) {
+                var left = Math.max(0, parseInt(el.getAttribute('data-remaining'), 10) - elapsed);
+
+                el.textContent = left > 0 ? format(left) + (el.getAttribute('data-suffix') || '') : (el.getAttribute('data-done-text') || 'now');
+                el.classList.toggle('soon', left > 0 && left < 3 * 86400);
+
+                // at zero the page is reloaded; the server decides what the student may see
+                if (left === 0 && el.getAttribute('data-reload') && !el.getAttribute('data-done')) {
+                    el.setAttribute('data-done', '1');
+                    setTimeout(function () { win.location.reload(); }, 1200);
+                }
+            });
+        }
+
+        tick();
+        setInterval(tick, 1000);
+        doc.addEventListener('visibilitychange', function () { if (!doc.hidden) { tick(); } });
+    });
 })();

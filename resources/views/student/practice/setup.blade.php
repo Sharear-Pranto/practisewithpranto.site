@@ -4,121 +4,72 @@
     <div class="page-head">
         <div>
             <h1>MCQ practice</h1>
-            <div class="muted">Answer one question at a time and see the result straight away.</div>
+            <div class="muted">Choose a course and chapters, then answer one question at a time.</div>
         </div>
         <a class="btn" href="{{ route('student.progress') }}">My progress</a>
     </div>
 
-    @if ($courses->isEmpty())
-        <div class="card empty">You are not enrolled in any active course yet, so there is nothing to practise. Please ask the administrator to give you access and tell them your Student ID.</div>
+    @if ($resume)
+        <div class="card resume-card">
+            <div>
+                <strong>Continue where you left off</strong>
+                <div class="muted small">{{ $resume['answered'] }} answered &middot; {{ $resume['correct'] }} correct &middot; started {{ \App\Support\DateFmt::stamp($resume['started']) }}</div>
+                <div class="muted small">Starting a new practice below closes this one. Your answers stay in your progress.</div>
+            </div>
+            <a class="btn btn-primary" href="{{ route('student.practice.run') }}">Continue</a>
+        </div>
+    @endif
+
+    @if (empty($payload['courses']))
+        <div class="card empty">You are not enrolled in any open course, so there is nothing to practise yet. Please ask your teacher or the administrator to give you access, and tell them your Student ID.</div>
     @else
-        <form method="POST" action="{{ route('student.practice.start') }}" class="card" style="max-width: 720px;">
+        <form id="practice-setup" class="pr-setup" method="POST" action="{{ route('student.practice.start') }}">
             @csrf
+            <input type="hidden" name="course_id" id="course-input" value="">
+            <div id="hidden-inputs"></div>
 
-            <div class="field">
-                <label for="course_id">Course</label>
-                <select id="course_id" name="course_id">
-                    <option value="">All my courses</option>
-                    @foreach ($courses as $course)
-                        <option value="{{ $course->id }}" @selected((string) $wanted['course'] === (string) $course->id)>{{ $course->title }}</option>
-                    @endforeach
-                </select>
-            </div>
+            <section class="step">
+                <h2><span class="step-no">1</span> Choose a course</h2>
+                <div id="course-list" class="pick-cards"></div>
+            </section>
 
-            <div class="grid-2">
-                <div class="field">
-                    <label for="subject_id">Subject</label>
-                    <select id="subject_id" name="subject_id"></select>
+            <section class="step" id="step-chapters" hidden>
+                <h2><span class="step-no">2</span> Choose chapters</h2>
+                <div class="pick-toolbar">
+                    <button type="button" class="btn btn-sm" id="sel-all">Select all</button>
+                    <button type="button" class="btn btn-sm" id="sel-none">Select none</button>
+                    <span class="muted small" id="sel-count"></span>
                 </div>
-                <div class="field">
-                    <label for="chapter_id">Chapter</label>
-                    <select id="chapter_id" name="chapter_id"></select>
+                <div id="chapter-list"></div>
+            </section>
+
+            <section class="step" id="step-options" hidden>
+                <h2><span class="step-no">3</span> Options</h2>
+                <div class="pr-options">
+                    <label class="perm">
+                        <input type="checkbox" name="only_new" value="1" @checked(old('only_new'))>
+                        <span>Only questions I haven't answered correctly yet</span>
+                    </label>
+                    <div class="field">
+                        <label>Difficulty</label>
+                        <div class="segmented">
+                            @foreach (['' => 'Any', 'easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'] as $value => $text)
+                                <label class="seg"><input type="radio" name="difficulty" value="{{ $value }}" @checked((string) old('difficulty', '') === (string) $value)><span>{{ $text }}</span></label>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
+            </section>
+
+            <div class="pr-startbar">
+                <button type="submit" class="btn btn-primary btn-lg" id="start-btn" disabled>Choose chapters to start</button>
             </div>
-
-            <div class="field">
-                <label for="difficulty">Difficulty</label>
-                <select id="difficulty" name="difficulty">
-                    <option value="">Any difficulty</option>
-                    @foreach (['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'] as $value => $label)
-                        <option value="{{ $value }}" @selected(old('difficulty') === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <label class="perm" style="margin-bottom: 16px;">
-                <input type="checkbox" name="only_new" value="1" @checked(old('only_new'))>
-                <span>Only questions I have not answered correctly yet</span>
-            </label>
-
-            <button type="submit" class="btn btn-primary btn-lg"><svg class="ic"><use href="#i-zap"/></svg> Start practice</button>
         </form>
     @endif
 
+    <script type="application/json" id="practice-data">@json($payload)</script>
+
     @push('scripts')
-    <script>
-        (function () {
-            var chapters = @json($chapters);
-            var wantedSubject = @json((string) $wanted['subject']);
-            var wantedChapter = @json((string) $wanted['chapter']);
-            var courseSelect = document.getElementById('course_id');
-            var subjectSelect = document.getElementById('subject_id');
-            var chapterSelect = document.getElementById('chapter_id');
-
-            if (!courseSelect) { return; }
-
-            function visible() {
-                var course = parseInt(courseSelect.value, 10);
-
-                return chapters.filter(function (c) { return !course || c.courses.indexOf(course) !== -1; });
-            }
-
-            function fill(select, firstLabel, items, current) {
-                select.innerHTML = '';
-
-                var all = document.createElement('option');
-                all.value = '';
-                all.textContent = firstLabel;
-                select.appendChild(all);
-
-                items.forEach(function (item) {
-                    var option = document.createElement('option');
-                    option.value = item.value;
-                    option.textContent = item.label;
-                    if (String(item.value) === String(current)) { option.selected = true; }
-                    select.appendChild(option);
-                });
-            }
-
-            function fillSubjects(current) {
-                var seen = {};
-                var items = [];
-
-                visible().forEach(function (c) {
-                    if (!seen[c.subject_id]) {
-                        seen[c.subject_id] = true;
-                        items.push({ value: c.subject_id, label: c.subject });
-                    }
-                });
-
-                fill(subjectSelect, 'All subjects', items, current);
-            }
-
-            function fillChapters(current) {
-                var subject = subjectSelect.value;
-                var items = visible()
-                    .filter(function (c) { return !subject || String(c.subject_id) === subject; })
-                    .map(function (c) { return { value: c.id, label: c.name }; });
-
-                fill(chapterSelect, 'All chapters', items, current);
-            }
-
-            courseSelect.addEventListener('change', function () { fillSubjects(''); fillChapters(''); });
-            subjectSelect.addEventListener('change', function () { fillChapters(''); });
-
-            fillSubjects(wantedSubject);
-            fillChapters(wantedChapter);
-        })();
-    </script>
+        <script defer src="{{ asset('js/practice-setup.js') }}?v={{ file_exists(public_path('js/practice-setup.js')) ? filemtime(public_path('js/practice-setup.js')) : 0 }}"></script>
     @endpush
 @endsection
