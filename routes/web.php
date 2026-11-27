@@ -229,7 +229,7 @@ Route::prefix('student')->name('student.')->group(function () {
         Route::post('practice/flag', [\App\Http\Controllers\Student\PracticeController::class, 'flag'])->middleware('throttle:240,1')->name('practice.flag');
         Route::post('practice/finish', [\App\Http\Controllers\Student\PracticeController::class, 'finish'])->name('practice.finish');
 
-        Route::get('questions', [StudyController::class, 'questions'])->name('questions');
+        Route::get('questions', [\App\Http\Controllers\Student\QaController::class, 'index'])->name('questions');
         Route::get('progress', [StudyController::class, 'progress'])->name('progress');
 
         Route::get('exams', [StudentExamController::class, 'index'])->name('exams');

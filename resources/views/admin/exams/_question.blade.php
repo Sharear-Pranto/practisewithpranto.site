@@ -1,36 +1,35 @@
 @php
-    $labels = \App\Support\Bangla::OPTION_LABELS;
     $options = ['A' => $q['option_a'], 'B' => $q['option_b'], 'C' => $q['option_c'], 'D' => $q['option_d']];
 @endphp
-<div class="card qcard">
-    <div class="qmeta">
-        <span class="badge">Q{{ $number }}</span>
-        @if (!empty($q['group_context']))<span class="badge">Contextual group</span>@endif
-        <span class="badge diff-{{ $q['difficulty'] ?? 'medium' }}">{{ ucfirst($q['difficulty'] ?? 'medium') }}</span>
-        <span class="badge">{{ (float) $q['marks'] }} mark(s)</span>
-        @if (!empty($q['source_question_id']))<span class="id">from question #{{ $q['source_question_id'] }}</span>@endif
+<article class="mcq-card" style="margin-bottom: 14px;">
+    <div class="mcq-head">
+        <span class="mcq-no">Question {{ $number }}</span>
+        <span class="review-result">
+            @if (!empty($q['group_context']))<span class="badge">Contextual group</span>@endif
+            <span class="badge diff-{{ $q['difficulty'] ?? 'medium' }}">{{ ucfirst($q['difficulty'] ?? 'medium') }}</span>
+            <span class="badge">{{ (float) $q['marks'] }} mark(s)</span>
+            @if (!empty($q['source_question_id']))<span class="qa-qid">from question #{{ $q['source_question_id'] }}</span>@endif
+        </span>
     </div>
 
     @if (!empty($q['group_context']))
-        <p class="qctx"><em>{{ $q['group_context'] }}</em></p>
+        <p class="mcq-context">{{ $q['group_context'] }}</p>
     @endif
     @if (!empty($q['group_image']))
-        <p><img class="qimage" src="{{ asset($q['group_image']) }}" alt=""></p>
+        <img class="mcq-img" loading="lazy" decoding="async" src="{{ asset($q['group_image']) }}" alt="">
     @endif
     @if (!empty($q['context']))
-        <p class="qctx"><em>{{ $q['context'] }}</em></p>
+        <p class="mcq-context">{{ $q['context'] }}</p>
     @endif
     @if (!empty($q['image']))
-        <p><img class="qimage" src="{{ asset($q['image']) }}" alt=""></p>
+        <img class="mcq-img" loading="lazy" decoding="async" src="{{ asset($q['image']) }}" alt="">
     @endif
 
-    <p class="qctx"><strong>{{ $q['question_text'] }}</strong></p>
+    <p class="mcq-text">{{ $q['question_text'] }}</p>
 
-    @foreach ($options as $letter => $text)
-        <div class="optline {{ $showAnswer && $q['correct_option'] === $letter ? 'is-correct' : '' }}">({{ $labels[$letter] }}) {{ $text }} @if ($showAnswer && $q['correct_option'] === $letter)<svg class="ic"><use href="#i-check"/></svg>@endif</div>
-    @endforeach
+    @include('shared.mcq-options', ['options' => $options, 'correct' => $showAnswer ? $q['correct_option'] : null, 'selected' => null])
 
     @if ($showAnswer && !empty($q['explanation']))
-        <div class="explain qctx"><strong>Explanation:</strong> {{ $q['explanation'] }}</div>
+        <div class="mcq-explain"><strong>Explanation:</strong> {{ $q['explanation'] }}</div>
     @endif
-</div>
+</article>

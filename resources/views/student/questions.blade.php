@@ -1,115 +1,100 @@
 @extends('layouts.student')
 @section('title', 'Questions and answers')
 @section('content')
+    @include('student._katex')
+
     <div class="page-head">
         <div>
-            <h1>Questions and answers</h1>
-            <div class="muted">The questions of your courses, with their answers.</div>
+            <h1>Questions &amp; answers</h1>
+            <div class="muted">All the questions of a course on one page, with their answers.</div>
         </div>
         <a class="btn btn-primary" href="{{ route('student.practice') }}"><svg class="ic"><use href="#i-zap"/></svg> Practice MCQs</a>
     </div>
 
-    <form method="GET" action="{{ route('student.questions') }}" class="card filters" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
-        <div class="field">
-            <label for="course_id">Course</label>
-            <select id="course_id" name="course_id">
-                <option value="">All my courses</option>
-                @foreach ($courses as $course)
-                    <option value="{{ $course->id }}" @selected((string) request('course_id') === (string) $course->id)>{{ $course->title }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="field">
-            <label for="subject_id">Subject</label>
-            <select id="subject_id" name="subject_id">
-                <option value="">All subjects</option>
-                @foreach ($tree as $subject)
-                    <option value="{{ $subject['id'] }}" @selected((string) request('subject_id') === (string) $subject['id'])>{{ $subject['label'] }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="field">
-            <label for="chapter_id">Chapter</label>
-            <select id="chapter_id" name="chapter_id">
-                <option value="">All chapters</option>
-                @foreach ($tree as $subject)
-                    @if (!request('subject_id') || (string) request('subject_id') === (string) $subject['id'])
-                        @foreach ($subject['chapters'] as $chapter)
-                            <option value="{{ $chapter['id'] }}" @selected((string) request('chapter_id') === (string) $chapter['id'])>{{ $chapter['name'] }}</option>
-                        @endforeach
-                    @endif
-                @endforeach
-            </select>
-        </div>
-        <div class="field">
-            <label for="type">Type</label>
-            <select id="type" name="type">
-                <option value="">All types</option>
-                <option value="mcq" @selected(request('type') === 'mcq')>MCQ</option>
-                <option value="cq" @selected(request('type') === 'cq')>CQ</option>
-                <option value="sq" @selected(request('type') === 'sq')>SQ</option>
-            </select>
-        </div>
-        <div class="row-actions">
-            <button type="submit" class="btn btn-primary">Filter</button>
-            <a class="btn" href="{{ route('student.questions') }}">Reset</a>
-        </div>
-    </form>
+    @if ($courses->isEmpty())
+        <div class="card empty">You are not enrolled in any open course yet. Please ask your teacher or the administrator to give you access, and tell them your Student ID.</div>
+    @else
+        <form id="qa-filter" class="card qa-filter" method="GET" action="{{ route('student.questions') }}">
+            <div class="field">
+                <label for="qa-course">Course</label>
+                <select id="qa-course" name="course_id">
+                    @foreach ($courses as $c)
+                        <option value="{{ $c->id }}" @selected($course && $course->id === $c->id)>{{ $c->title }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="qa-chapter">Chapter</label>
+                <select id="qa-chapter" name="chapter">
+                    <option value="">All chapters</option>
+                    @foreach ($chapterOptions as $section)
+                        <optgroup label="{{ $section['label'] }}">
+                            @foreach ($section['options'] as $option)
+                                <option value="{{ $option['value'] }}" @selected($token === $option['value'])>{{ $option['label'] }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Show</button>
+        </form>
 
-    @forelse ($questions as $question)
-        @include('student._card', ['question' => $question])
-    @empty
-        <div class="card empty">No questions found. Questions appear here when you are enrolled in a course that has chapters with questions.</div>
-    @endforelse
+        <div class="qa-bar-main">
+            <div class="qa-chips" role="group" aria-label="Question type">
+                <button type="button" class="qa-chip" data-type="" aria-pressed="true">All</button>
+                <button type="button" class="qa-chip" data-type="mcq" aria-pressed="false">MCQ</button>
+                <button type="button" class="qa-chip" data-type="cq" aria-pressed="false">CQ</button>
+                <button type="button" class="qa-chip" data-type="sq" aria-pressed="false">SQ</button>
+            </div>
+            <label class="qa-search">
+                <span class="sx-sr">Search these questions</span>
+                <input type="search" id="qa-search" placeholder="Search these questions" autocomplete="off">
+            </label>
+        </div>
 
-    @if ($questions->hasPages())
-        <div class="pager">
-            @if ($questions->onFirstPage())
-                <span class="btn btn-sm disabled">Previous</span>
+        <div class="qa-extra">
+            <select id="qa-jump" aria-label="Jump to a chapter">
+                <option value="">Jump to a chapter...</option>
+                @foreach ($jump as $target)
+                    <option value="{{ $target['id'] }}">{{ $target['title'] }}</option>
+                @endforeach
+            </select>
+            <label class="qa-switch">
+                <input type="checkbox" id="qa-answers" checked>
+                <span class="qa-switch-ui"></span>
+                <span>Show answers</span>
+            </label>
+            <span class="qa-count muted small" id="qa-count">{{ $total }} {{ $total === 1 ? 'question' : 'questions' }}</span>
+        </div>
+
+        <div id="qa-list" class="qa-list">
+            @foreach ($sections as $section)
+                <section class="qa-section">
+                    <h2 class="qa-section-title">{{ $section['label'] }}</h2>
+                    @foreach ($section['groups'] as $group)
+                        <div class="qa-group" id="{{ $group['id'] }}">
+                            <h3 class="qa-group-title">{{ $group['title'] }}</h3>
+                            @foreach ($group['questions'] as $q)
+                                @include('student._qa-card', ['q' => $q, 'partLabels' => $partLabels])
+                            @endforeach
+                        </div>
+                    @endforeach
+                </section>
+            @endforeach
+        </div>
+
+        <div class="card empty" id="qa-empty" @if ($total > 0) hidden @endif>
+            @if ($total === 0)
+                There are no questions in this selection yet. Try another chapter, or check again later.
             @else
-                <a class="btn btn-sm" href="{{ $questions->previousPageUrl() }}">Previous</a>
-            @endif
-            <span class="muted">Page {{ $questions->currentPage() }} of {{ $questions->lastPage() }}</span>
-            @if ($questions->hasMorePages())
-                <a class="btn btn-sm" href="{{ $questions->nextPageUrl() }}">Next</a>
-            @else
-                <span class="btn btn-sm disabled">Next</span>
+                No question matches. Try another word, or choose All.
             @endif
         </div>
+
+        <button type="button" class="qa-top" id="qa-top" aria-label="Back to the top"><svg class="ic"><use href="#i-chevron-up"/></svg></button>
     @endif
 
-    @include('student._math')
     @push('scripts')
-    <script>
-        (function () {
-            var tree = @json($tree);
-            var subjectSelect = document.getElementById('subject_id');
-            var chapterSelect = document.getElementById('chapter_id');
-
-            // the chapter list shows only the chapters of the chosen subject
-            subjectSelect.addEventListener('change', function () {
-                var subjectId = subjectSelect.value;
-                var current = chapterSelect.value;
-                var all = document.createElement('option');
-
-                chapterSelect.innerHTML = '';
-                all.value = '';
-                all.textContent = 'All chapters';
-                chapterSelect.appendChild(all);
-
-                tree.forEach(function (subject) {
-                    if (subjectId && String(subject.id) !== subjectId) { return; }
-
-                    subject.chapters.forEach(function (chapter) {
-                        var option = document.createElement('option');
-                        option.value = chapter.id;
-                        option.textContent = chapter.name;
-                        if (String(chapter.id) === current) { option.selected = true; }
-                        chapterSelect.appendChild(option);
-                    });
-                });
-            });
-        })();
-    </script>
+        <script defer src="{{ asset('js/student-qa.js') }}?v={{ file_exists(public_path('js/student-qa.js')) ? filemtime(public_path('js/student-qa.js')) : 0 }}"></script>
     @endpush
 @endsection
