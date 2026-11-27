@@ -168,6 +168,7 @@ Route::prefix('admin')->name('admin.')->group(function () use ($staff) {
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
         Route::get('notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
         Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read');
+        Route::get('notifications/feed', [NotificationController::class, 'feed'])->middleware('throttle:120,1')->name('notifications.feed');
         // backups and system health (the controllers allow the Admin only)
         Route::middleware($staff('admin.full'))->group(function () {
             Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
@@ -247,6 +248,7 @@ Route::prefix('student')->name('student.')->group(function () {
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
         Route::get('notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
         Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read');
+        Route::get('notifications/feed', [NotificationController::class, 'feed'])->middleware('throttle:120,1')->name('notifications.feed');
 
         Route::post('account/phone', [ProfileController::class, 'startPhone'])->middleware('throttle:10,1')->name('phone.start');
         Route::post('account/phone/verify', [ProfileController::class, 'verifyPhone'])->middleware('throttle:10,1')->name('phone.verify');

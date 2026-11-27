@@ -29,6 +29,8 @@
 
     <script defer src="{{ asset('js/student.js') }}?v={{ file_exists(public_path('js/student.js')) ? filemtime(public_path('js/student.js')) : 0 }}"></script>
 
+    <script defer src="{{ asset('js/notifications.js') }}?v={{ file_exists(public_path('js/notifications.js')) ? filemtime(public_path('js/notifications.js')) : 0 }}"></script>
+
     @stack('head')
 
 </head>

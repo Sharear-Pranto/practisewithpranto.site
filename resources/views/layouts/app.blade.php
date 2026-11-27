@@ -11,6 +11,8 @@
 
     <link rel="stylesheet" href="{{ asset('css/student.css') }}?v={{ file_exists(public_path('css/student.css')) ? filemtime(public_path('css/student.css')) : 0 }}">
     <script defer src="{{ asset('js/app.js') }}?v={{ file_exists(public_path('js/app.js')) ? filemtime(public_path('js/app.js')) : 0 }}"></script>
+
+    <script defer src="{{ asset('js/notifications.js') }}?v={{ file_exists(public_path('js/notifications.js')) ? filemtime(public_path('js/notifications.js')) : 0 }}"></script>
     @stack('head')
 </head>
 <body>
