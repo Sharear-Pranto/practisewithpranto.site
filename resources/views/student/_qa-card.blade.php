@@ -12,6 +12,7 @@
             <span class="badge">{{ $partLabel }}</span>
         @endif
         <span class="qa-qid">Question ID {{ $q->id }}</span>
+        <button type="button" class="qa-comment btn btn-sm" data-comment="{{ $q->id }}" data-source="qa">Comment</button>
         <button type="button" class="qa-reveal btn btn-sm">Show answer</button>
     </header>
 

@@ -676,3 +676,80 @@
 @media (max-width: 640px) {
     .nt-panel { left: 8px; right: 8px; width: auto; border-radius: 14px; }
 }
+
+/* =====================================================================
+   Comments: the window over the page, the student inbox and the conversation on the admin side
+   ===================================================================== */
+html.cm-open { overflow: hidden; }
+
+.cm-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(17,24,39,.55); animation: cmFade .15s ease-out; }
+.cm-backdrop[hidden] { display: none; }
+@keyframes cmFade { from { opacity: 0; } to { opacity: 1; } }
+
+.cm-modal { display: flex; flex-direction: column; width: min(560px, 100%); max-height: min(86vh, 720px); overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 30px 80px rgba(15,23,42,.4); animation: cmUp .18s ease-out; }
+.cm-modal:focus { outline: none; }
+@keyframes cmUp { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.cm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 12px 10px 18px; border-bottom: 1px solid var(--line); }
+.cm-titles { display: grid; gap: 2px; }
+.cm-title { font-size: 17px; }
+.cm-sub { color: var(--muted); font-size: 13px; }
+.cm-close { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.cm-close:hover { background: var(--surface-2); color: var(--text); }
+.cm-close svg { width: 18px; height: 18px; }
+
+.cm-quote { display: -webkit-box; margin: 0; padding: 10px 18px; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 13.5px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.cm-quote[hidden] { display: none; }
+
+.cm-body { display: grid; flex: 1; align-content: start; gap: 12px; min-height: 120px; padding: 14px 18px; overflow-y: auto; overscroll-behavior: contain; }
+.cm-empty { margin: 8px 0; color: var(--muted); text-align: center; }
+.cm-skel { padding: 6px 0; }
+
+.cm-msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; }
+.cm-msg.is-mine { justify-self: end; border-bottom-right-radius: 4px; background: var(--primary-soft); }
+.cm-msg.is-staff { justify-self: start; border-bottom-left-radius: 4px; background: #f1f2f9; }
+.cm-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.cm-meta strong { color: var(--text); }
+.cm-text { line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.cm-link { padding: 2px 0; border: 0; background: none; color: var(--primary-dark); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cm-link.is-danger { color: #b91c1c; }
+.cm-hint { color: var(--muted); font-size: 12px; }
+
+.cm-compose { padding: 12px 18px 16px; border-top: 1px solid var(--line); }
+.cm-compose[hidden] { display: none; }
+.cm-input { box-sizing: border-box; width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid #d4d9ee; border-radius: 12px; background: #fff; color: var(--text); font: inherit; font-size: 15px; resize: vertical; }
+.cm-input:focus { outline: none; border-color: var(--primary); box-shadow: var(--ring); }
+.cm-edit { margin-top: 2px; }
+.cm-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.cm-count { color: var(--muted); font-size: 12.5px; }
+.cm-note { margin: 0; padding: 12px 18px 16px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
+.cm-note[hidden] { display: none; }
+
+@media (max-width: 640px) {
+    .cm-backdrop { place-items: end center; padding: 0; }
+    .cm-modal { width: 100%; max-height: 92vh; border-radius: 18px 18px 0 0; }
+    .cm-msg { max-width: 94%; }
+    .cm-input { font-size: 16px; }
+    .cm-foot .btn { min-width: 110px; }
+}
+
+/* the buttons that open it */
+.qa-comment { display: inline-flex; }
+.mcq-comment { margin-top: 14px; }
+
+/* ---------- the student inbox ---------- */
+.inbox-list { display: grid; gap: 10px; }
+.inbox-item { position: relative; box-sizing: border-box; display: block; width: 100%; padding: 14px 16px 14px 34px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow-sm); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s; }
+.inbox-item:hover { border-color: #c9d0f5; }
+.inbox-item.unread { border-color: #c9d0f5; background: var(--primary-soft); }
+.inbox-item.unread::before { content: ''; position: absolute; top: 20px; left: 14px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+.inbox-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 4px; }
+.inbox-q { display: -webkit-box; overflow: hidden; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.inbox-last { display: -webkit-box; margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.inbox-time { margin-top: 6px; color: var(--muted); font-size: 12px; }
+.inbox-link { display: inline-block; margin: 6px 0 0 4px; font-size: 13px; font-weight: 700; }
+.nav-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+
+/* ---------- the conversation on the admin side (teachers on the right, the student on the left) ---------- */
+.cm-thread { display: grid; gap: 12px; }

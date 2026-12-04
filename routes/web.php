@@ -184,6 +184,15 @@ Route::prefix('admin')->name('admin.')->group(function () use ($staff) {
             Route::get('sessions', [\App\Http\Controllers\Admin\SessionController::class, 'index'])->name('sessions.index');
             Route::post('sessions/{studentId}/end', [\App\Http\Controllers\Admin\SessionController::class, 'end'])->whereNumber('studentId')->name('sessions.end');
         });
+        // student comments
+        Route::middleware($staff('comments.manage'))->group(function () {
+            Route::get('comments', [\App\Http\Controllers\Admin\CommentController::class, 'index'])->name('comments.index');
+            Route::post('comments/settings', [\App\Http\Controllers\Admin\CommentController::class, 'settings'])->name('comments.settings');
+            Route::get('comments/{comment}', [\App\Http\Controllers\Admin\CommentController::class, 'show'])->whereNumber('comment')->name('comments.show');
+            Route::post('comments/{comment}/reply', [\App\Http\Controllers\Admin\CommentController::class, 'reply'])->whereNumber('comment')->middleware('throttle:60,1')->name('comments.reply');
+            Route::post('comments/{comment}/hide', [\App\Http\Controllers\Admin\CommentController::class, 'hide'])->whereNumber('comment')->name('comments.hide');
+            Route::delete('comments/{comment}', [\App\Http\Controllers\Admin\CommentController::class, 'destroy'])->whereNumber('comment')->name('comments.destroy');
+        });
         // students
         Route::middleware($staff('students.manage'))->group(function () {
             Route::get('students', [StudentController::class, 'index'])->name('students.index');
@@ -244,6 +253,12 @@ Route::prefix('student')->name('student.')->group(function () {
         Route::get('exams/{exam}/submitted', [StudentExamController::class, 'submitted'])->name('exams.submitted');
         Route::get('exams/{exam}/review', [StudentExamController::class, 'review'])->name('exams.review');
         Route::get('results', [StudentExamController::class, 'results'])->name('results');
+
+        Route::get('inbox', [\App\Http\Controllers\Student\CommentController::class, 'inbox'])->name('inbox');
+        Route::get('comments/thread', [\App\Http\Controllers\Student\CommentController::class, 'thread'])->name('comments.thread');
+        Route::post('comments', [\App\Http\Controllers\Student\CommentController::class, 'store'])->middleware('throttle:30,1')->name('comments.store');
+        Route::post('comments/edit', [\App\Http\Controllers\Student\CommentController::class, 'edit'])->middleware('throttle:30,1')->name('comments.edit');
+        Route::post('comments/delete', [\App\Http\Controllers\Student\CommentController::class, 'delete'])->middleware('throttle:30,1')->name('comments.delete');
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
         Route::get('notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');

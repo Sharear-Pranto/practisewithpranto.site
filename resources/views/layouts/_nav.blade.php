@@ -6,7 +6,7 @@
     $initial = $u ? mb_strtoupper(mb_substr($label, 0, 1)) : 'U';
     $inContent = request()->is('questions', 'questions/*/edit', 'questions/create*', 'chapters', 'admin/courses*');
     $inExams   = request()->is('admin/exams*', 'admin/results*');
-    $inPeople  = request()->is('admin/students*', 'admin/moderators*', 'admin/logs*');
+    $inPeople  = request()->is('admin/students*', 'admin/moderators*', 'admin/logs*', 'admin/comments*');
 @endphp
 
 {{-- <a class="skip-link" href="#main">Skip to content</a> --}}
@@ -130,13 +130,20 @@
 
                     @endcanany
 
-                    @canany(['students.manage', 'moderators.add', 'moderators.remove', 'logs.view'])
+                    @canany(['students.manage', 'moderators.add', 'moderators.remove', 'logs.view', 'comments.manage'])
 
                         <details class="nav-group {{ $inPeople ? 'active' : '' }}">
 
                             <summary class="nav-link">People</summary>
 
                             <div class="nav-menu">
+
+                                @can('comments.manage')
+                                    <a href="{{ route('admin.comments.index') }}"
+                                       class="{{ request()->is('admin/comments*') ? 'active' : '' }}">
+                                        <svg class="ic"><use href="#i-message"/></svg> Comments
+                                    </a>
+                                @endcan
 
                                 @can('logs.view')
                                     <a href="{{ route('admin.logs.index') }}"

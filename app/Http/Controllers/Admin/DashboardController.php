@@ -46,6 +46,7 @@ class DashboardController extends Controller
             ['Examinations', route('admin.exams.index'), ['exams.create', 'exams.publish', 'exams.delete']],
             ['Results', route('admin.results.index'), ['results.view']],
             ['Activity log', route('admin.logs.index'), ['logs.view']],
+            ['Comments', route('admin.comments.index'), ['comments.manage']],
             ['Students', route('admin.students.index'), ['students.manage']],
             ['My account', route('admin.account'), []],
         ], fn ($link) => $link[2] === [] || $user->allowsAny($link[2])));

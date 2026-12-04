@@ -31,11 +31,13 @@
 
     <script defer src="{{ asset('js/notifications.js') }}?v={{ file_exists(public_path('js/notifications.js')) ? filemtime(public_path('js/notifications.js')) : 0 }}"></script>
 
+    <script defer src="{{ asset('js/comments.js') }}?v={{ file_exists(public_path('js/comments.js')) ? filemtime(public_path('js/comments.js')) : 0 }}"></script>
+
     @stack('head')
 
 </head>
 
-<body class="sx-protect" data-sx-ping="{{ route('student.ping') }}">
+<body class="sx-protect" data-sx-ping="{{ route('student.ping') }}" data-comments="{{ route('student.comments.store') }}">
 
     @include('layouts._icons')
 
@@ -108,7 +110,13 @@
                        class="nav-link {{ request()->is('student/progress') ? 'active' : '' }}">
                         <svg class="ic"><use href="#i-list"/></svg> Progress
                     </a>
-
+                    <a href="{{ route('student.inbox') }}"
+   class="nav-link {{ request()->is('student/inbox') ? 'active' : '' }}">
+    <svg class="ic"><use href="#i-message"/></svg> Inbox
+    @if (($inboxUnread = \App\Support\Inbox::unread()) > 0)
+        <span class="nav-badge">{{ $inboxUnread }}</span>
+    @endif
+</a>
                 </div>
 
                 <div class="nav-tools">

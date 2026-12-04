@@ -216,6 +216,15 @@
                 cardEl.appendChild(ex);
             }
 
+            if (c.answered && c.question_id) {
+                var cb = el('button', 'mcq-comment btn btn-sm', 'Comment on this question');
+
+                cb.type = 'button';
+                cb.setAttribute('data-comment', c.question_id);
+                cb.setAttribute('data-source', 'practice');
+                cardEl.appendChild(cb);
+            }
+
             renderMath(cardEl);
         }
 

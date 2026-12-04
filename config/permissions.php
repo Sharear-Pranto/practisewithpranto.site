@@ -21,6 +21,7 @@ return [
         'results.view'     => ['label' => 'View examination results and analytics', 'group' => 'Results'],
         'results.export'   => ['label' => 'Export examination results', 'group' => 'Results'],
         'results.adjust'   => ['label' => 'Review and adjust examination marks', 'group' => 'Results'],
+        'comments.manage' => ['label' => 'Manage student comments', 'group' => 'Students'],
         'logs.view'        => ['label' => 'Access activity logs', 'group' => 'System'],
         'admin.full'       => ['label' => 'Full administrative privileges', 'group' => 'System'],
     ],
