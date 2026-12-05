@@ -772,3 +772,75 @@ html.cm-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .cm-msg.is-new, .inbox-row.is-new .inbox-item, .row-new > td { animation: none; }
 }
+
+/* =====================================================================
+   The examination screen: every question on one page
+   ===================================================================== */
+.ex-layout { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; max-width: 1120px; margin: 18px auto 0; padding: 0 16px 90px; }
+.ex-main { min-width: 0; }
+.ex-q { margin-bottom: 16px; scroll-margin-top: var(--ex-offset, 130px); }
+.ex-q.is-flagged { border-left: 4px solid #f59e0b; }
+.ex-q .mcq-head { flex-wrap: wrap; row-gap: 8px; }
+.ex-q .mcq-no { white-space: nowrap; }
+.ex-of { font-weight: 600; letter-spacing: 0; text-transform: none; }
+.ex-head-right { margin-left: auto; }
+.exam-bar .show-sm { display: none; }
+.ex-head-right { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; }
+.ex-clear { margin-top: 10px; padding: 8px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ex-clear[hidden] { display: none; }
+.ex-finish { padding: 22px; text-align: center; }
+.ex-finish p { margin: 0 0 14px; }
+.exam-bar #save-status.is-bad { color: #fca5a5; }
+
+.ex-nav { box-sizing: border-box; position: sticky; top: calc(var(--bar-h, 64px) + 12px); padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm); }
+.ex-nav-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ex-counts { margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.ex-nav-toggle { display: none; }
+.ex-chips { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; max-height: 46vh; padding: 4px; margin: -4px; overflow-y: auto; }
+.ex-chip { position: relative; min-height: 40px; border: 1.5px solid #d9def0; border-radius: 10px; background: #fff; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.ex-chip.is-answered { border-color: var(--primary); background: var(--primary); color: #fff; }
+.ex-chip.is-current { outline: 3px solid #fbbf24; outline-offset: 1px; }
+.ex-chip.is-flagged::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 2px #fff; }
+.ex-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; color: var(--muted); font-size: 12.5px; }
+.ex-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border: 1.5px solid #d9def0; border-radius: 4px; vertical-align: -1px; }
+.ex-legend i.l-answered { border-color: var(--primary); background: var(--primary); }
+.ex-legend i.l-flag { border-color: #f59e0b; border-radius: 50%; background: #f59e0b; }
+.ex-nav-actions { margin-top: 12px; }
+.ex-nav-actions .btn { width: 100%; }
+
+@media (max-width: 899px) {
+    .ex-layout { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 0; padding: 0 14px 90px; }
+    .ex-nav {
+        position: sticky;
+        top: var(--bar-h, 56px);
+        z-index: 45;
+        order: -1;
+        margin: 0 -14px 14px;
+        padding: 6px 14px 4px;
+        border-width: 0 0 1px;
+        border-radius: 0;
+        box-shadow: 0 6px 14px rgba(20,24,60,.08);
+    }
+    .ex-nav-head { min-height: 30px; margin-bottom: 2px; }
+    .ex-nav-head strong { display: none; }
+    .ex-counts { margin-left: 0; }
+    .ex-nav-toggle { display: inline-flex; min-height: 30px; margin-left: auto; padding-top: 2px; padding-bottom: 2px; }
+    .ex-chips { display: flex; max-height: none; padding: 4px 2px 5px; margin: 0 -2px; overflow-x: auto; overflow-y: hidden; }
+    .ex-chip { flex: 0 0 42px; min-height: 38px; }
+    .ex-legend, .ex-nav-actions { display: none; }
+    .ex-nav.open .ex-chips { flex-wrap: wrap; overflow: visible; }
+    .ex-nav.open .ex-legend, .ex-nav.open .ex-nav-actions { display: flex; }
+    .ex-nav.open .ex-nav-actions { display: block; margin-bottom: 6px; }
+}
+
+
+/* the bar on a phone: one row with the time, the saving message and the submit button */
+@media (max-width: 640px) {
+    .exam-bar { flex-wrap: nowrap; align-items: center; gap: 10px; padding: 8px 12px; }
+    .exam-bar .exam-title { display: none; }
+    .exam-bar .exam-timer { order: -1; flex: none; font-size: 22px; line-height: 1.1; }
+    .exam-bar #save-status { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .exam-bar .btn { flex: none; min-height: 40px; padding: 8px 16px; white-space: nowrap; }
+    .exam-bar .hide-sm { display: none; }
+    .exam-bar .show-sm { display: inline; }
+}
