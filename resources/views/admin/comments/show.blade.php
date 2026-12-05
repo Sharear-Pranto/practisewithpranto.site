@@ -1,6 +1,8 @@
 @extends('layouts.app')
 @section('title', 'Comment')
 @section('content')
+    @include('student._katex')
+
     @php
         $student = $comment->student;
         $hidden = $comment->status === 'hidden';
@@ -11,7 +13,7 @@
             <h1>
                 {{ $student->name ?? 'Student' }}
                 <span class="badge">ID {{ $student->student_id ?? '-' }}</span>
-                @if ($hidden)<span class="badge">Hidden</span>@elseif ($comment->status === 'answered')<span class="badge badge-sq">Answered</span>@else<span class="badge st-keep">Waiting for a reply</span>@endif
+                <span id="cm-status">@include('admin.comments._status')</span>
             </h1>
             <div class="muted">Question ID {{ $comment->question_id }} &middot; started {{ \App\Support\DateFmt::stamp($comment->created_at) }} &middot; from {{ $comment->source === 'practice' ? 'MCQ practice' : 'Q&A' }}</div>
         </div>
@@ -56,25 +58,8 @@
 
     <div class="card">
         <h2>The conversation</h2>
-        <div class="cm-thread">
-            {{-- the student on the left, the teachers on the right --}}
-            <div class="cm-msg is-staff">
-                <div class="cm-meta"><strong>{{ $student->name ?? 'Student' }}</strong><span>{{ \App\Support\DateFmt::stamp($comment->created_at) }}@if ($comment->edited_at) (edited)@endif</span></div>
-                <div class="cm-text">{{ $comment->body }}</div>
-            </div>
-            @foreach ($replies as $reply)
-                @if ($reply->author_role === 'staff')
-                    <div class="cm-msg is-mine">
-                        <div class="cm-meta"><strong>{{ $staff[$reply->user_id] ?? 'Teacher' }}</strong><span>{{ \App\Support\DateFmt::stamp($reply->created_at) }}</span></div>
-                        <div class="cm-text">{{ $reply->body }}</div>
-                    </div>
-                @else
-                    <div class="cm-msg is-staff">
-                        <div class="cm-meta"><strong>{{ $student->name ?? 'Student' }}</strong><span>{{ \App\Support\DateFmt::stamp($reply->created_at) }}@if ($reply->edited_at) (edited)@endif</span></div>
-                        <div class="cm-text">{{ $reply->body }}</div>
-                    </div>
-                @endif
-            @endforeach
+        <div class="cm-thread" id="cm-thread" data-feed="{{ route('admin.comments.thread_feed', $comment->id) }}" data-rev="{{ $rev }}" data-hidden="{{ $hidden ? 1 : 0 }}">
+            @include('admin.comments._thread')
         </div>
 
         @unless ($hidden)
@@ -108,4 +93,8 @@
         </div>
         <p class="muted small">Hiding removes the conversation from the student's inbox without deleting it. Only the Admin can delete.</p>
     </div>
+
+    @push('scripts')
+        <script defer src="{{ asset('js/comments-admin.js') }}?v={{ file_exists(public_path('js/comments-admin.js')) ? filemtime(public_path('js/comments-admin.js')) : 0 }}"></script>
+    @endpush
 @endsection

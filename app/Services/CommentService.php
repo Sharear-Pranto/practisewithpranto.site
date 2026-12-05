@@ -62,7 +62,7 @@ class CommentService
             return '';
         }
 
-        return Str::limit(trim((string) ($question->question_text ?: $question->context)), 200);
+        return \App\Support\MathText::limit((string) ($question->question_text ?: $question->context), 200);
     }
 
     public function findThread(User $student, int $questionId): ?QuestionComment
@@ -195,6 +195,29 @@ class CommentService
         ];
     }
 
+    // A short fingerprint of a conversation: it changes when a message is added, changed or deleted, or when the
+    // status changes. A page that already has this version is told "unchanged" instead of getting everything again.
+    public function rev(?QuestionComment $comment): string
+    {
+        if (!$comment) {
+            return '0';
+        }
+
+        $stats = CommentReply::where('comment_id', $comment->id)
+            ->selectRaw('COUNT(*) AS n, COALESCE(MAX(id), 0) AS last_id, COALESCE(MAX(edited_at), 0) AS edited')
+            ->first();
+
+        return md5(implode('|', [
+            $comment->id,
+            $comment->status,
+            $comment->updated_at ? $comment->updated_at->getTimestamp() : 0,
+            $comment->last_activity_at ? $comment->last_activity_at->getTimestamp() : 0,
+            $stats->n,
+            $stats->last_id,
+            $stats->edited,
+        ]));
+    }
+
     // The conversation as the student's window shows it.
     public function payload(?QuestionComment $comment): ?array
     {
@@ -221,6 +244,7 @@ class CommentService
             'can_post'  => $canPost,
             'reason'    => $reason,
             'edit_min'  => $this->editMinutes(),
+            'rev'       => $this->rev($comment),
         ];
     }
 

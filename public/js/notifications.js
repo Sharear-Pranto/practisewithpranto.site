@@ -335,6 +335,21 @@
 
         window.addEventListener('resize', function () { if (isOpen()) { place(); } });
 
+        /* ---------- the number on the Inbox link of the student menu ---------- */
+        function setInbox(count) {
+            [].forEach.call(document.querySelectorAll('[data-inbox]'), function (link) {
+                var badge = link.querySelector('.nav-badge');
+
+                if (count > 0) {
+                    if (!badge) { badge = el('span', 'nav-badge'); link.appendChild(badge); }
+
+                    badge.textContent = String(count);
+                } else if (badge) {
+                    badge.parentNode.removeChild(badge);
+                }
+            });
+        }
+
         /* ---------- asking the server every few seconds whether anything is new ---------- */
         function poll() {
             if (stopped || polling || document.hidden) { return; }
@@ -343,6 +358,8 @@
 
             request(feedUrl + (feedUrl.indexOf('?') === -1 ? '?' : '&') + 'mode=count').then(function (d) {
                 polling = false;
+
+                if (typeof d.inbox === 'number') { setInbox(d.inbox); }
 
                 if (latest === null) {
                     // the first answer only tells where things stand

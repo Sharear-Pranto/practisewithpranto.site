@@ -407,4 +407,64 @@
         setInterval(tick, 1000);
         doc.addEventListener('visibilitychange', function () { if (!doc.hidden) { tick(); } });
     });
+
+    /* ---------- equations: $...$, $$...$$, \(...\) and \[...\] ----------
+       The KaTeX files are loaded the first time an equation has to be drawn on a page that does not have them. */
+    var mathPromise = null;
+
+    function mathBase() {
+        var tag = doc.querySelector('script[src*="js/student.js"]');
+
+        return tag ? tag.src.replace(/js\/student\.js.*$/, 'vendor/katex/') : '/vendor/katex/';
+    }
+
+    function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+            var tag = doc.createElement('script');
+
+            tag.src = src;
+            tag.onload = resolve;
+            tag.onerror = function () { reject(new Error('math')); };
+            doc.head.appendChild(tag);
+        });
+    }
+
+    function ensureMath() {
+        if (typeof win.renderMathInElement === 'function') { return Promise.resolve(); }
+
+        if (mathPromise) { return mathPromise; }
+
+        var base = mathBase();
+
+        if (!doc.querySelector('link[href*="katex.min.css"]')) {
+            var link = doc.createElement('link');
+
+            link.rel = 'stylesheet';
+            link.href = base + 'katex.min.css';
+            doc.head.appendChild(link);
+        }
+
+        mathPromise = (typeof win.katex === 'object' ? Promise.resolve() : loadScript(base + 'katex.min.js'))
+            .then(function () { return loadScript(base + 'contrib/auto-render.min.js'); })
+            .catch(function (e) { mathPromise = null; throw e; });
+
+        return mathPromise;
+    }
+
+    // Draws the equations inside node. The text of the node must be set with textContent first (never as HTML).
+    SX.math = function (node) {
+        if (!node) { return Promise.resolve(); }
+
+        return ensureMath().then(function () {
+            win.renderMathInElement(node, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '\\[', right: '\\]', display: true },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '$', right: '$', display: false }
+                ],
+                throwOnError: false
+            });
+        }, function () { /* the text simply stays as it was typed */ });
+    };
 })();

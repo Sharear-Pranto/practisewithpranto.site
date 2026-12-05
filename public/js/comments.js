@@ -1,13 +1,18 @@
 /* =====================================================================
-   Comments on a question, in a window over the page (no new page).
-   Any element with data-comment="QUESTION_ID" data-source="qa|practice" opens the conversation about that
-   question; an element with data-thread="ID" opens an existing conversation (the inbox uses it).
-   A message is sent with a key, so a repeat (double tap, retry on a bad connection) is stored once.
+   Comments on a question, in a window over the page (no new page), and the student inbox.
+   - Any element with data-comment="QUESTION_ID" data-source="qa|practice" opens the conversation about that
+     question; an element with data-thread="ID" opens an existing conversation (the inbox uses it).
+   - Equations ($x^2$, $$...$$, \(...\), \[...\]) are drawn in every message.
+   - While the window is open it asks the server every few seconds whether the conversation changed, and a new
+     message appears by itself. The inbox list does the same.
+   - A message is sent with a key, so a repeat (double tap, retry on a bad connection) is stored once.
    ===================================================================== */
 (function () {
     'use strict';
 
     var MAX = 1000;
+    var LIVE_MS = 5000;
+    var INBOX_MS = 8000;
     var X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
     function el(tag, className, text) {
@@ -36,9 +41,12 @@
         var noteEl = null;
         var lastFocus = null;
         var editTimer = null;
+        var liveTimer = null;
+        var polling = false;
+        var sending = false;
 
         // what the window is about now
-        var ctx = { question: null, source: 'qa', id: null, thread: null, receivedAt: 0 };
+        var ctx = { question: null, source: 'qa', id: null, thread: null, receivedAt: 0, rev: '0', keys: null, quote: '', deferred: null };
 
         /* ---------- building the window once ---------- */
         function build() {
@@ -133,6 +141,7 @@
             root.hidden = true;
             document.documentElement.classList.remove('cm-open');
             clearInterval(editTimer);
+            clearInterval(liveTimer);
 
             if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
         }
@@ -148,9 +157,9 @@
             return Math.max(0, (m.edit_left || 0) - passed);
         }
 
-        function bubble(m) {
+        function bubble(m, isNew) {
             var mine = m.who === 'student';
-            var wrap = el('div', 'cm-msg ' + (mine ? 'is-mine' : 'is-staff'));
+            var wrap = el('div', 'cm-msg ' + (mine ? 'is-mine' : 'is-staff') + (isNew ? ' is-new' : ''));
             var meta = el('div', 'cm-meta');
 
             wrap.setAttribute('data-key', m.key);
@@ -161,7 +170,10 @@
             time.title = m.time || '';
             meta.appendChild(time);
 
+            // the text exactly as written is kept apart: once an equation is drawn, the element no longer holds it
             var text = el('div', 'cm-text', m.body);
+
+            text.setAttribute('data-raw', m.body);
 
             wrap.appendChild(meta);
             wrap.appendChild(text);
@@ -187,25 +199,50 @@
             return wrap;
         }
 
-        function render(data, keepClock) {
+        // quiet = an update that arrived by itself: the reader keeps their place, new messages are marked
+        function render(data, keepClock, quiet) {
+            var gap = bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight;
+            var wasTop = bodyEl.scrollTop;
+            var nearBottom = !quiet || gap < 90;
+            var known = ctx.keys;
+            var fresh = {};
+
             ctx.thread = data.thread;
+            ctx.deferred = null;
 
             if (!keepClock) { ctx.receivedAt = Date.now(); }
 
+            if (data.rev !== undefined) { ctx.rev = String(data.rev); }
+
             ctx.question = data.question ? data.question.id : ctx.question;
+            ctx.quote = data.question && data.question.text ? data.question.text : '';
 
             subEl.textContent = data.question ? 'Question ID ' + data.question.id : '';
-            quoteEl.textContent = data.question && data.question.text ? data.question.text : '';
-            quoteEl.hidden = !(data.question && data.question.text);
+            quoteEl.textContent = ctx.quote;
+            quoteEl.hidden = !ctx.quote;
 
             bodyEl.innerHTML = '';
 
             if (!data.thread || !data.thread.messages.length) {
                 bodyEl.appendChild(el('p', 'cm-empty', 'No comments yet. Ask a question or share a thought about this question. A teacher will reply here.'));
             } else {
-                data.thread.messages.forEach(function (m) { bodyEl.appendChild(bubble(m)); });
-                bodyEl.scrollTop = bodyEl.scrollHeight;
+                data.thread.messages.forEach(function (m) {
+                    fresh[m.key] = true;
+                    bodyEl.appendChild(bubble(m, quiet && known && !known[m.key]));
+                });
             }
+
+            ctx.keys = fresh;
+
+            var place = function () {
+                if (nearBottom) { bodyEl.scrollTop = bodyEl.scrollHeight; } else { bodyEl.scrollTop = wasTop; }
+            };
+
+            place();
+
+            // drawing the equations changes the heights, so the place is kept once more afterwards
+            SX.math(bodyEl).then(place);
+            SX.math(quoteEl);
 
             var canPost = data.can_post !== false;
 
@@ -225,7 +262,7 @@
         function refreshEditable() {
             if (!bodyEl) { return; }
 
-            [].forEach.call(bodyEl.querySelectorAll('.cm-actions'), function (box) {
+            [].forEach.call(bodyEl.querySelectorAll('.cm-actions[data-left]'), function (box) {
                 var left = parseInt(box.getAttribute('data-left'), 10) - Math.floor((Date.now() - ctx.receivedAt) / 1000);
 
                 if (left <= 0 && box.parentNode) { box.parentNode.removeChild(box); }
@@ -245,6 +282,12 @@
         }
 
         /* ---------- loading a conversation ---------- */
+        function threadQuery() {
+            var id = ctx.thread ? ctx.thread.id : ctx.id;
+
+            return id ? '?id=' + id : '?question=' + ctx.question + '&source=' + encodeURIComponent(ctx.source);
+        }
+
         function load(query) {
             openWindow();
             skeleton();
@@ -255,13 +298,40 @@
             area.value = '';
             countEl.textContent = '0/' + MAX;
             sendBtn.disabled = true;
+            ctx.keys = null;
+            ctx.rev = '0';
+            ctx.thread = null;
+            clearInterval(liveTimer);
 
             SX.fetchJson(base + '/thread' + query).then(function (data) {
                 render(data);
 
                 if (!form.hidden) { area.focus({ preventScroll: true }); }
+
+                liveTimer = setInterval(poll, LIVE_MS);
             }, function (e) { showError(e, true); });
         }
+
+        /* ---------- a new message appears by itself ---------- */
+        function poll() {
+            if (!root || root.hidden || polling || sending || document.hidden) { return; }
+
+            polling = true;
+
+            SX.fetchJson(base + '/thread' + threadQuery() + '&rev=' + encodeURIComponent(ctx.rev), { retries: 0 }).then(function (data) {
+                polling = false;
+
+                if (!data || data.unchanged || root.hidden) { return; }
+
+                // someone is changing a message right now: the update waits until that is finished
+                if (bodyEl.querySelector('.cm-edit')) { ctx.deferred = data; return; }
+
+                render(data, false, true);
+            }, function () { polling = false; });
+        }
+
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) { poll(); } });
+        window.addEventListener('focus', poll);
 
         /* ---------- sending, editing, deleting ---------- */
         function send() {
@@ -269,18 +339,33 @@
 
             if (!text || sendBtn.getAttribute('data-sx-busy')) { return; }
 
-            var payload = ctx.id ? { thread: ctx.id, body: text } : { question: ctx.question, source: ctx.source, body: text };
+            var payload = ctx.thread ? { thread: ctx.thread.id, body: text } : (ctx.id ? { thread: ctx.id, body: text } : { question: ctx.question, source: ctx.source, body: text });
             var key = SX.uuid();
+
+            sending = true;
 
             SX.busy(sendBtn, function () {
                 return SX.fetchJson(base, { method: 'POST', body: payload, idempotencyKey: key }).then(function (data) {
                     area.value = '';
                     countEl.textContent = '0/' + MAX;
                     sendBtn.disabled = true;
-                    render(data);
+                    render(data, false, true);
+                    bodyEl.scrollTop = bodyEl.scrollHeight;
                     SX.toast('Your comment was sent.', 'success', 2200);
                 });
-            }).catch(function (e) { showError(e, false); sendBtn.disabled = area.value.trim() === ''; });
+            }).then(function () { sending = false; }, function (e) {
+                sending = false;
+                showError(e, false);
+                sendBtn.disabled = area.value.trim() === '';
+            });
+        }
+
+        function stopEditing() {
+            if (ctx.deferred) {
+                render(ctx.deferred, true, true);
+            } else {
+                render({ thread: ctx.thread, question: { id: ctx.question, text: ctx.quote }, can_post: !form.hidden, rev: ctx.rev }, true, true);
+            }
         }
 
         function onBodyClick(e) {
@@ -294,19 +379,19 @@
 
             if (act === 'edit') { startEdit(wrap, key); }
             else if (act === 'delete') { removeMessage(key); }
-            else if (act === 'cancel') { render({ thread: ctx.thread, question: { id: ctx.question, text: quoteEl.textContent }, can_post: !form.hidden }, true); }
+            else if (act === 'cancel') { stopEditing(); }
             else if (act === 'save') { saveEdit(wrap, key, btn); }
         }
 
         function startEdit(wrap, key) {
             var text = wrap.querySelector('.cm-text');
-            var old = text.textContent;
             var box = el('textarea', 'cm-input cm-edit');
             var actions = el('div', 'cm-actions');
             var save = el('button', 'btn btn-sm btn-primary', 'Save');
             var cancel = el('button', 'btn btn-sm', 'Cancel');
 
-            box.value = old;
+            // the original text, not the drawn equations
+            box.value = text.getAttribute('data-raw') || text.textContent;
             box.rows = 3;
             box.maxLength = MAX;
             save.type = 'button';
@@ -319,9 +404,9 @@
 
             text.replaceWith(box);
 
-            var old2 = wrap.querySelector('.cm-actions');
+            var old = wrap.querySelector('.cm-actions');
 
-            if (old2) { old2.replaceWith(actions); } else { wrap.appendChild(actions); }
+            if (old) { old.replaceWith(actions); } else { wrap.appendChild(actions); }
 
             box.focus();
         }
@@ -334,7 +419,7 @@
 
             SX.busy(btn, function () {
                 return SX.fetchJson(base + '/edit', { method: 'POST', body: { key: key, body: text } }).then(function (data) {
-                    render(data);
+                    render(data, false, true);
                     SX.toast('Saved.', 'success', 1800);
                 });
             }).catch(function (e) { showError(e, false); });
@@ -344,7 +429,7 @@
             if (!window.confirm('Delete this message?')) { return; }
 
             SX.fetchJson(base + '/delete', { method: 'POST', body: { key: key } }).then(function (data) {
-                render(data);
+                render(data, false, true);
                 SX.toast('Deleted.', 'success', 1800);
             }, function (e) { showError(e, false); });
         }
@@ -373,10 +458,55 @@
             }
         });
 
+        /* ---------- the inbox page: equations, and a list that keeps itself up to date ---------- */
+        var list = document.getElementById('inbox-list');
+
+        if (list) {
+            var feed = list.getAttribute('data-feed');
+            var rev = list.getAttribute('data-rev') || '';
+            var page = (window.location.search.match(/[?&]page=(\d+)/) || [])[1];
+            var inboxBusy = false;
+
+            SX.math(list);
+
+            var inboxPoll = function () {
+                if (!feed || inboxBusy || document.hidden) { return; }
+
+                inboxBusy = true;
+
+                SX.fetchJson(feed + '?rev=' + encodeURIComponent(rev) + (page ? '&page=' + page : ''), { retries: 0 }).then(function (d) {
+                    inboxBusy = false;
+
+                    if (!d || d.unchanged) { return; }
+
+                    var before = {};
+
+                    [].forEach.call(list.querySelectorAll('[data-thread]'), function (item) { before[item.getAttribute('data-thread')] = item.className; });
+
+                    rev = String(d.rev);
+                    list.innerHTML = d.html;
+
+                    // a conversation that is new, or has a new message, is marked for a moment
+                    [].forEach.call(list.querySelectorAll('.inbox-row'), function (row) {
+                        var item = row.querySelector('[data-thread]');
+                        var was = item ? before[item.getAttribute('data-thread')] : undefined;
+
+                        if (item && (was === undefined || (item.classList.contains('unread') && was.indexOf('unread') === -1))) { row.classList.add('is-new'); }
+                    });
+
+                    SX.math(list);
+                }, function () { inboxBusy = false; });
+            };
+
+            setInterval(inboxPoll, INBOX_MS);
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) { inboxPoll(); } });
+            window.addEventListener('focus', inboxPoll);
+        }
+
         // a link such as /student/inbox?open=12 (from a notification) opens that conversation at once
         var params = new URLSearchParams(window.location.search);
 
-        if (params.get('open') && document.getElementById('inbox-list')) {
+        if (params.get('open') && list) {
             ctx.id = parseInt(params.get('open'), 10);
             load('?id=' + ctx.id);
         }

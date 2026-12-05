@@ -753,3 +753,22 @@ html.cm-open { overflow: hidden; }
 
 /* ---------- the conversation on the admin side (teachers on the right, the student on the left) ---------- */
 .cm-thread { display: grid; gap: 12px; }
+
+/* =====================================================================
+   Equations in comments and the inbox, and messages that arrive by themselves
+   ===================================================================== */
+.cm-text .katex { font-size: 1.06em; }
+.cm-text .katex-display, .cm-quote .katex-display { margin: .5em 0; overflow-x: auto; overflow-y: hidden; }
+
+/* previews are short lines: an equation stays inside the line */
+.cm-quote .katex-display, .inbox-q .katex-display, .inbox-last .katex-display, td.qctx .katex-display { display: inline; margin: 0; }
+
+.cm-msg.is-new { animation: cmNew 2.6s ease-out; }
+.inbox-row.is-new .inbox-item { animation: cmNew 2.6s ease-out; }
+@keyframes cmNew { from { box-shadow: 0 0 0 3px rgba(79,70,229,.45); } to { box-shadow: 0 0 0 0 rgba(79,70,229,0); } }
+.row-new > td { animation: rowNew 2.8s ease-out; }
+@keyframes rowNew { from { background: #e0e7ff; } to { background: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .cm-msg.is-new, .inbox-row.is-new .inbox-item, .row-new > td { animation: none; }
+}

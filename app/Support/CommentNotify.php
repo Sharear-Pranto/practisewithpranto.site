@@ -31,7 +31,7 @@ class CommentNotify
                 self::staff($comment),
                 'comment',
                 ($isFollowUp ? 'New message from ' : 'New comment from ') . $name,
-                Str::limit($text, 140),
+                \App\Support\MathText::limit($text, 140),
                 route('admin.comments.show', $comment->id, false)
             );
         } catch (\Throwable $e) {
@@ -42,7 +42,7 @@ class CommentNotify
     public static function replied(QuestionComment $comment, string $text): void
     {
         try {
-            Notify::to($comment->user_id, 'comment', 'Reply to your comment', Str::limit($text, 140), route('student.inbox', ['open' => $comment->id], false));
+            Notify::to($comment->user_id, 'comment', 'Reply to your comment', \App\Support\MathText::limit($text, 140), route('student.inbox', ['open' => $comment->id], false));
         } catch (\Throwable $e) {
             report($e);
         }

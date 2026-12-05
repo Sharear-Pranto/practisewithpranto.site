@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\CommentReply;
 use App\Models\Question;
 use App\Models\QuestionComment;
 use App\Services\CommentService;
@@ -20,10 +21,8 @@ class CommentController extends Controller
 
     // ------------------------------------------------------------ inbox
 
-    public function inbox(Request $request)
+    private function inboxData($student): array
     {
-        $student = $request->user();
-
         $threads = QuestionComment::with('replies')
             ->where('user_id', $student->id)
             ->where('status', '!=', 'hidden')
@@ -35,10 +34,53 @@ class CommentController extends Controller
             ->get(['id', 'type', 'question_text', 'context', 'parent_id', 'chapter_id'])
             ->keyBy('id');
 
-        return view('student.inbox', [
+        return [
             'threads'   => $threads,
             'questions' => $questions,
             'links'     => $this->links($student, $questions),
+        ];
+    }
+
+    // A short fingerprint of the inbox: it changes when a conversation is added, hidden, replied to,
+    // changed, deleted or read. The page asks with the fingerprint it has and only gets the list when it differs.
+    private function inboxRev($student, Request $request): string
+    {
+        $threads = QuestionComment::where('user_id', $student->id)
+            ->where('status', '!=', 'hidden')
+            ->selectRaw('COUNT(*) AS n, COALESCE(MAX(updated_at), 0) AS u, COALESCE(MAX(last_activity_at), 0) AS a, COALESCE(SUM(CASE WHEN staff_last_reply_at IS NOT NULL AND (student_seen_at IS NULL OR student_seen_at < staff_last_reply_at) THEN 1 ELSE 0 END), 0) AS unread')
+            ->first();
+
+        $replies = CommentReply::whereIn('comment_id', QuestionComment::where('user_id', $student->id)->select('id'))
+            ->selectRaw('COUNT(*) AS n, COALESCE(MAX(id), 0) AS m, COALESCE(MAX(edited_at), 0) AS e')
+            ->first();
+
+        return md5(implode('|', [
+            $threads->n, $threads->u, $threads->a, $threads->unread,
+            $replies->n, $replies->m, $replies->e,
+            (int) $request->query('page', 1),
+        ]));
+    }
+
+    public function inbox(Request $request)
+    {
+        $student = $request->user();
+
+        return view('student.inbox', $this->inboxData($student) + ['rev' => $this->inboxRev($student, $request)]);
+    }
+
+    // The list as HTML for the page to swap in, or "unchanged".
+    public function inboxFeed(Request $request)
+    {
+        $student = $request->user();
+        $rev = $this->inboxRev($student, $request);
+
+        if ($request->query('rev') !== null && (string) $request->query('rev') === $rev) {
+            return response()->json(['unchanged' => true, 'rev' => $rev]);
+        }
+
+        return response()->json([
+            'rev'  => $rev,
+            'html' => view('student._inbox-items', $this->inboxData($student))->render(),
         ]);
     }
 
@@ -70,9 +112,12 @@ class CommentController extends Controller
 
     // ------------------------------------------------------------ the window
 
+    // The conversation. With ?rev=... the page says which version it has, and an unchanged conversation is
+    // answered with "unchanged" (this is what the open window asks every few seconds).
     public function thread(Request $request)
     {
         $student = $request->user();
+        $known = $request->query('rev');
 
         // an existing conversation (from the inbox or from a notification)
         if ($request->filled('id')) {
@@ -82,10 +127,16 @@ class CommentController extends Controller
 
             abort_unless($comment, 404, 'That conversation could not be found.');
 
+            $this->comments->markSeen($comment);
+
+            $rev = $this->comments->rev($comment);
+
+            if ($known !== null && (string) $known === $rev) {
+                return response()->json(['unchanged' => true, 'rev' => $rev]);
+            }
+
             $question = Question::find($comment->question_id);
             $canPost = $question && $this->comments->questionFor($student, $comment->question_id, $comment->source);
-
-            $this->comments->markSeen($comment);
 
             return response()->json($this->comments->response(
                 $student,
@@ -113,6 +164,12 @@ class CommentController extends Controller
 
         if ($comment) {
             $this->comments->markSeen($comment);
+        }
+
+        $rev = $this->comments->rev($comment);
+
+        if ($known !== null && (string) $known === $rev) {
+            return response()->json(['unchanged' => true, 'rev' => $rev]);
         }
 
         return response()->json($this->comments->response($student, $comment, $question, $question->id));

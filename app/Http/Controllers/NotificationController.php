@@ -39,6 +39,10 @@ class NotificationController extends Controller
             'latest' => (int) (clone $base)->max('id'),
         ];
 
+        if ($user->isStudent()) {
+            $payload['inbox'] = \App\Support\Inbox::unread($user);
+        }
+
         if ($request->query('mode') === 'count') {
             return response()->json($payload);
         }

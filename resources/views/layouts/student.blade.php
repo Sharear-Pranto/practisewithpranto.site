@@ -110,7 +110,7 @@
                        class="nav-link {{ request()->is('student/progress') ? 'active' : '' }}">
                         <svg class="ic"><use href="#i-list"/></svg> Progress
                     </a>
-                    <a href="{{ route('student.inbox') }}"
+                    <a data-inbox href="{{ route('student.inbox') }}"
    class="nav-link {{ request()->is('student/inbox') ? 'active' : '' }}">
     <svg class="ic"><use href="#i-message"/></svg> Inbox
     @if (($inboxUnread = \App\Support\Inbox::unread()) > 0)

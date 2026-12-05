@@ -1,0 +1,1 @@
+@if ($comment->status === 'hidden')<span class="badge">Hidden</span>@elseif ($comment->status === 'answered')<span class="badge badge-sq">Answered</span>@else<span class="badge st-keep">Waiting for a reply</span>@endif

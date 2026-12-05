@@ -11,7 +11,6 @@ use App\Services\CommentService;
 use App\Support\Activity;
 use App\Support\AppSettings;
 use App\Support\CommentNotify;
-use App\Support\Phone;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -37,7 +36,8 @@ class CommentController extends Controller
         return QuestionComment::visibleTo($request->user())->with('student')->findOrFail($id);
     }
 
-    public function index(Request $request)
+    // The list for the current filters: [comments, status, counts]. The page and the live update use the same one.
+    private function listing(Request $request): array
     {
         $actor = $request->user();
         $status = in_array($request->query('status'), ['waiting', 'answered', 'hidden', 'all'], true) ? $request->query('status') : 'waiting';
@@ -83,25 +83,89 @@ class CommentController extends Controller
             'hidden'   => QuestionComment::visibleTo($actor)->where('status', 'hidden')->count(),
         ];
 
+        $comments = $query->orderByDesc('last_activity_at')->orderByDesc('id')->paginate(25)->withQueryString();
+
+        return [$comments, $status, $counts];
+    }
+
+    private function listRev($comments, array $counts): string
+    {
+        $rows = $comments->getCollection()->map(fn ($c) => [
+            $c->id,
+            $c->status,
+            $c->updated_at ? $c->updated_at->getTimestamp() : 0,
+            $c->replies_count,
+        ])->all();
+
+        return md5(json_encode([$rows, $counts, $comments->currentPage()]));
+    }
+
+    public function index(Request $request)
+    {
+        [$comments, $status, $counts] = $this->listing($request);
+
         return view('admin.comments.index', [
-            'comments'    => $query->orderByDesc('last_activity_at')->orderByDesc('id')->paginate(25)->withQueryString(),
+            'comments'    => $comments,
             'status'      => $status,
             'counts'      => $counts,
             'editMinutes' => $this->comments->editMinutes(),
+            'rev'         => $this->listRev($comments, $counts),
         ]);
+    }
+
+    // What the open list asks every few seconds: the rows as HTML, or "unchanged".
+    public function feed(Request $request)
+    {
+        [$comments, , $counts] = $this->listing($request);
+        $rev = $this->listRev($comments, $counts);
+
+        if ($request->query('rev') !== null && (string) $request->query('rev') === $rev) {
+            return response()->json(['unchanged' => true]);
+        }
+
+        return response()->json([
+            'rev'    => $rev,
+            'counts' => $counts,
+            'rows'   => view('admin.comments._rows', ['comments' => $comments])->render(),
+        ]);
+    }
+
+    private function threadData(Request $request, int $id): array
+    {
+        $comment = $this->find($request, $id);
+        $replies = CommentReply::where('comment_id', $comment->id)->orderBy('id')->get();
+        $staff = User::withTrashed()
+            ->whereIn('id', $replies->where('author_role', 'staff')->pluck('user_id')->all() ?: [0])
+            ->pluck('name', 'id');
+
+        return compact('comment', 'replies', 'staff');
     }
 
     public function show(Request $request, int $comment)
     {
-        $comment = $this->find($request, $comment);
-        $replies = CommentReply::where('comment_id', $comment->id)->orderBy('id')->get();
-        $question = Question::with('parent')->find($comment->question_id);
+        $data = $this->threadData($request, $comment);
 
-        return view('admin.comments.show', [
-            'comment'  => $comment,
-            'replies'  => $replies,
-            'question' => $question,
-            'staff'    => User::withTrashed()->whereIn('id', $replies->where('author_role', 'staff')->pluck('user_id')->all() ?: [0])->pluck('name', 'id'),
+        return view('admin.comments.show', $data + [
+            'question' => Question::with('parent')->find($data['comment']->question_id),
+            'rev'      => $this->comments->rev($data['comment']),
+        ]);
+    }
+
+    // What the open conversation asks every few seconds: the messages and the status as HTML, or "unchanged".
+    public function threadFeed(Request $request, int $comment)
+    {
+        $data = $this->threadData($request, $comment);
+        $rev = $this->comments->rev($data['comment']);
+
+        if ($request->query('rev') !== null && (string) $request->query('rev') === $rev) {
+            return response()->json(['unchanged' => true]);
+        }
+
+        return response()->json([
+            'rev'    => $rev,
+            'hidden' => $data['comment']->status === 'hidden',
+            'status' => view('admin.comments._status', ['comment' => $data['comment']])->render(),
+            'thread' => view('admin.comments._thread', $data)->render(),
         ]);
     }
 
