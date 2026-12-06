@@ -29,7 +29,6 @@
                         <span class="mcq-no">Question {{ $q['number'] }} <span class="ex-of">of {{ $total }}</span></span>
                         <span class="ex-head-right">
                             <span class="badge">{{ $perQuestion }} mark(s)</span>
-                            <button type="button" class="mcq-flag" data-flag="{{ $q['id'] }}" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg><span>Mark for review</span></button>
                         </span>
                     </div>
 
@@ -82,7 +81,6 @@
             <div class="ex-legend">
                 <span><i class="l-answered"></i>Answered</span>
                 <span><i></i>Not answered</span>
-                <span><i class="l-flag"></i>Marked for review</span>
             </div>
             <div class="ex-nav-actions">
                 <button type="button" class="btn btn-sm" id="next-unanswered">Next unanswered</button>

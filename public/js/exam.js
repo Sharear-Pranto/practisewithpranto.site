@@ -3,7 +3,7 @@
    - Answers are saved the moment they are chosen. A refresh, a closed browser or a lost connection loses nothing:
      what could not be sent is kept on the device and sent when the connection is back.
    - The time comes from the server and is counted down here, so the device clock cannot change it.
-   - The question tracker (answered, not answered, marked for review) jumps to any question, follows the
+   - The question tracker (answered, not answered) jumps to any question, follows the
      reading position, and stays on screen on a phone as one row of numbers.
    The correct answers are never on this page.
    ===================================================================== */
@@ -40,7 +40,6 @@
         [].forEach.call(doc.querySelectorAll('.ex-chip'), function (c) { chipOf[c.getAttribute('data-goto')] = c; });
 
         var storeKey = 'exam_pending_' + cfg.attempt;
-        var flagKey = 'exam_flags_' + cfg.attempt;
 
         function read(key) {
             try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
@@ -54,7 +53,6 @@
         }
 
         var pending = read(storeKey) || {};   // question id -> the letter chosen (or null) that the server has not confirmed yet
-        var flags = read(flagKey) || {};      // question id -> true (marked for review; only on this device)
 
         var submitting = false;
         var flushing = false;
@@ -91,40 +89,20 @@
             if (chipOf[q]) { chipOf[q].classList.toggle('is-answered', letter !== null); }
         }
 
-        function paintFlag(q) {
-            var on = !!flags[q];
-            var button = cardOf[q].querySelector('.mcq-flag');
-
-            cardOf[q].classList.toggle('is-flagged', on);
-
-            if (chipOf[q]) { chipOf[q].classList.toggle('is-flagged', on); }
-
-            if (button) {
-                button.classList.toggle('is-on', on);
-                button.setAttribute('aria-pressed', on ? 'true' : 'false');
-                button.lastChild.textContent = on ? 'Marked for review' : 'Mark for review';
-            }
-        }
-
         function counts() {
             var answered = 0;
-            var flagged = 0;
 
-            order.forEach(function (q) {
-                if (selectedOf(q) !== null) { answered++; }
-                if (flags[q]) { flagged++; }
-            });
+            order.forEach(function (q) { if (selectedOf(q) !== null) { answered++; } });
 
-            return { answered: answered, flagged: flagged, total: order.length };
+            return { answered: answered, total: order.length };
         }
 
         function refresh() {
             var c = counts();
 
-            countsEl.textContent = c.answered + ' / ' + c.total + ' answered' + (c.flagged ? ' \u00b7 ' + c.flagged + ' marked' : '');
+            countsEl.textContent = c.answered + ' / ' + c.total + ' answered';
             finishText.textContent = 'You have answered ' + c.answered + ' of ' + c.total + ' questions.'
-                + (c.total - c.answered ? ' ' + (c.total - c.answered) + ' not answered.' : '')
-                + (c.flagged ? ' ' + c.flagged + ' marked for review.' : '');
+                + (c.total - c.answered ? ' ' + (c.total - c.answered) + ' not answered.' : '');
 
             return c;
         }
@@ -328,17 +306,6 @@
 
             if (clear) { choose(clear.getAttribute('data-clear'), null); return; }
 
-            var flag = e.target.closest('[data-flag]');
-
-            if (flag) {
-                var q = flag.getAttribute('data-flag');
-
-                if (flags[q]) { delete flags[q]; } else { flags[q] = true; }
-
-                write(flagKey, flags);
-                paintFlag(q);
-                refresh();
-            }
         });
 
         chipsEl.addEventListener('click', function (e) {
@@ -381,7 +348,6 @@
             var c = refresh();
             var text = 'You have answered ' + c.answered + ' of ' + c.total + ' questions.'
                 + (c.total - c.answered ? '\n' + (c.total - c.answered) + ' question(s) are not answered.' : '')
-                + (c.flagged ? '\n' + c.flagged + ' question(s) are marked for review.' : '')
                 + '\n\nSubmit your examination now? You cannot change your answers afterwards.';
 
             if (win.confirm(text)) { finalSubmit(false); }
@@ -453,7 +419,7 @@
         /* ---------- start ---------- */
         // answers kept on this device from before a refresh or a lost connection are shown and sent
         Object.keys(pending).forEach(function (q) { if (cardOf[q]) { paint(q, pending[q]); } });
-        order.forEach(function (q) { paint(q, selectedOf(q)); paintFlag(q); });
+        order.forEach(function (q) { paint(q, selectedOf(q)); });
 
         refresh();
         measure();
