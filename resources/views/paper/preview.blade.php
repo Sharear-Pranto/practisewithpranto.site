@@ -119,3 +119,7 @@
         @endforeach
     </div>
 @endsection
+
+@push('scripts')
+    @include('partials.math-client')
+@endpush

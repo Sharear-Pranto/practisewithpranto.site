@@ -4,6 +4,10 @@
     </IfModule>
 
     RewriteEngine On
+    # BLOCK-PRIVATE
+    RewriteRule ^(\.env|\.git|\.gitignore|\.gitattributes|\.editorconfig|\.npmrc|artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|README\.md|AGENTS\.md|CLAUDE\.md|e|question_generator)$ - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|scripts|storage|tests|node_modules|\.git)(/|$) - [F,L]
+    RewriteRule ^vendor/(?!katex/) - [F,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

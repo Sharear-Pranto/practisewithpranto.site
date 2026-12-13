@@ -131,7 +131,7 @@
                     </label>
                 </span>
                 <button type="button" class="btn" onclick="window.print()"><svg class="ic"><use href="#i-printer"/></svg> Print</button>
-                <a id="dl-pdf" @cannot('papers.download') hidden @endcannot class="btn btn-primary" target="_blank" data-base="{{ url('/papers/' . $paper->id . '/pdf') }}" href="{{ url('/papers/' . $paper->id . '/pdf') }}"><svg class="ic"><use href="#i-download"/></svg> Download PDF</a>
+                <button type="button" id="dl-pdf" class="btn btn-primary" @cannot('papers.download') hidden @endcannot onclick="window.print()"><svg class="ic"><use href="#i-download"/></svg> Save as PDF</button>
                 <a id="dl-docx" @cannot('papers.download') hidden @endcannot class="btn btn-primary" data-base="{{ url('/papers/' . $paper->id . '/docx') }}" href="{{ url('/papers/' . $paper->id . '/docx') }}"><svg class="ic"><use href="#i-download"/></svg> Download DOCX</a>
                 @if ($hasAnswers && class_exists(\App\Http\Controllers\AnswerSheetController::class))
                     <a class="btn" href="{{ url('/papers/' . $paper->id . '/answers') }}"><svg class="ic"><use href="#i-check"/></svg> Answer sheet</a>
@@ -197,7 +197,7 @@
                     var qs = '?answers=' + (answers ? 1 : 0) + '&orientation=' + orient
                         + '&cols=' + cols + '&rule=' + (rule ? 1 : 0)
                         + '&bn=' + encodeURIComponent(bnSel.value) + '&en=' + encodeURIComponent(enSel.value);
-                    pdfLink.href = pdfLink.getAttribute('data-base') + qs;
+                    if (pdfLink.tagName === 'A') { pdfLink.href = pdfLink.getAttribute('data-base') + qs; }
                     docxLink.href = docxLink.getAttribute('data-base') + qs;
 
                     try { history.replaceState(null, '', location.pathname + qs); } catch (e) {}
@@ -220,6 +220,9 @@
                 apply();
             })();
         </script>
+    @endunless
+    @unless ($exporting)
+        @include('partials.math-client')
     @endunless
 </body>
 </html>

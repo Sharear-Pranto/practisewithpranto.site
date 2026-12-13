@@ -110,5 +110,8 @@
             </div>
         </main>
     @endunless
+    @unless ($forPdf)
+        @include('partials.math-client')
+    @endunless
 </body>
 </html>

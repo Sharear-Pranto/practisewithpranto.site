@@ -107,6 +107,15 @@ class MathHtml
             return;
         }
 
+        // No Node on this server: keep the $...$ text, the browser renders it
+        if (!self::nodeAvailable()) {
+            foreach ($missing as $key => $_) {
+                self::$memory[$key] = null;
+            }
+
+            return;
+        }
+
         $result = Process::path(base_path())
             ->input(json_encode(array_values($missing)))
             ->run(['node', 'scripts/render-latex-batch.cjs']);
@@ -124,5 +133,20 @@ class MathHtml
 
             $i++;
         }
+    }
+
+    private static function nodeAvailable(): bool
+    {
+        return Cache::store('file')->remember('node-available-v1', 600, function () {
+            if (!function_exists('proc_open')) {
+                return false;
+            }
+
+            try {
+                return Process::timeout(5)->run(['node', '-v'])->successful();
+            } catch (\Throwable $e) {
+                return false;
+            }
+        });
     }
 }
