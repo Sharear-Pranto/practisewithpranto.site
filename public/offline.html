@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11142d">
+<title>You are offline - Practise with Pranto</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;align-items:center;justify-content:center;background:#ffffff;color:#1f2937;font-family:system-ui,-apple-system,"Segoe UI","Nirmala UI",Roboto,Arial,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+  img{width:96px;height:96px;margin-bottom:16px}
+  h1{font-size:1.4rem;margin:0 0 8px}
+  p{margin:0 0 20px;color:#6b7280;max-width:360px}
+  button{font:inherit;font-weight:600;padding:10px 22px;border:0;border-radius:10px;background:#11142d;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+  <div>
+    <img src="/icons/icon-192.png" alt="">
+    <h1>You are offline</h1>
+    <p>This page needs an internet connection. Please check your connection and try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </div>
+  <script>window.addEventListener('online', function () { location.reload(); });</script>
+</body>
+</html>
