@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export WEB=$HOME/public_html
+    - /bin/mkdir -p $WEB/icons
+    - /bin/cp -f public/sw.js public/manifest.webmanifest public/offline.html $WEB/
+    - /bin/cp -f public/icons/* $WEB/icons/
