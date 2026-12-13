@@ -50,7 +50,7 @@
 
                     <a href="{{ route('admin.dashboard') }}"
                        class="nav-link {{ request()->is('admin/dashboard') ? 'active' : '' }}">
-                        <svg class="ic"><use href="#i-home"/></svg> Dashboard
+                        <svg class="ic"><use href="#i-home"/></svg> Dashboard(Admin)
                     </a>
 
                     @can('papers.generate')
