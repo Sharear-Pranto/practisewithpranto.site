@@ -329,3 +329,5 @@ Route::middleware($staff('papers.download'))->group(function () {
     Route::get('/papers/{paper}/answers/pdf', [AnswerSheetController::class, 'pdf']);
     Route::get('/papers/{paper}/answers/docx', [AnswerSheetController::class, 'docx']);
 });
+
+require __DIR__.'/pwa.php';
